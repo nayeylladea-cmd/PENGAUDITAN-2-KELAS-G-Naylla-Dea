@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Living Book: Audit Siklus Penjualan & Penagihan (Arens Ch. 14)</title>
+  <style>
+    :root {
+      --bg-wood: #1e1b18;
+      --paper-base: #fdfbf7;
+      --paper-edge: #f4ede2;
+      --ink-primary: #1c1917;
+      --ink-muted: #57534e;
+      --audit-accent: #0284c7;
+      --audit-danger: #dc2626;
+      --audit-success: #16a34a;
+      --audit-warning: #d97706;
+      --shadow-3d: rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-wood);
+      color: var(--ink-primary);
+      font-family: 'Georgia', serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    /* Top Navigation Toolbar */
+    .toolbar {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      color: #e7e5e4;
+    }
+    .toolbar h1 { font-size: 1.2rem; font-family: sans-serif; letter-spacing: 1px; color: #38bdf8; }
+    .btn {
+      background: #292524;
+      color: #f5f5f4;
+      border: 1px solid #57534e;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-family: sans-serif;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #38bdf8; color: #0f172a; }
+
+    /* 3D Book Shell */
+    .book-container {
+      width: 100%;
+      max-width: 1100px;
+      height: 680px;
+      perspective: 2000px;
+      position: relative;
+    }
+    .book {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      background: var(--paper-base);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px var(--shadow-3d), inset 0 0 100px rgba(0,0,0,0.05);
+      position: relative;
+      border: 2px solid #d6d3d1;
+      transform-style: preserve-3d;
+    }
+    .spine {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 16px;
+      transform: translateX(-50%);
+      background: linear-gradient(to right, rgba(0,0,0,0.2), rgba(0,0,0,0.02), rgba(0,0,0,0.2));
+      z-index: 10;
+    }
+
+    /* Pages */
+    .page {
+      width: 50%;
+      height: 100%;
+      padding: 32px;
+      overflow-y: auto;
+      position: relative;
+    }
+    .page-left { border-right: 1px solid #e7e5e4; }
+    .page-right { background-color: var(--paper-edge); }
+
+    /* Typography & Educational Framing */
+    .chapter-tag { font-family: sans-serif; font-size: 0.75rem; text-transform: uppercase; color: var(--audit-accent); letter-spacing: 1.5px; margin-bottom: 6px; }
+    h2 { font-size: 1.5rem; margin-bottom: 14px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; }
+    p { font-size: 0.95rem; line-height: 1.6; margin-bottom: 12px; color: #334155; }
+    
+    .sticky-note {
+      background: #fef08a;
+      padding: 12px;
+      border-radius: 4px;
+      border-left: 4px solid #eab308;
+      font-size: 0.85rem;
+      margin: 14px 0;
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.08);
+      transform: rotate(-1deg);
+    }
+    .formula-box {
+      background: #f1f5f9;
+      border: 1px dashed #cbd5e1;
+      padding: 10px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      margin: 12px 0;
+      color: #0f172a;
+    }
+
+    /* Interactive "Predict then Reveal" Flap */
+    .flap-container {
+      margin: 16px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .flap-header {
+      background: #e2e8f0;
+      padding: 10px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: sans-serif;
+    }
+    .flap-content {
+      padding: 12px;
+      display: none;
+      background: #f8fafc;
+      border-top: 1px solid #cbd5e1;
+      font-size: 0.88rem;
+    }
+
+    /* 3D Pop-Up Models & Interactive Controls */
+    .popup-viewport {
+      width: 100%;
+      height: 280px;
+      background: #0f172a;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+    }
+    .controls-card {
+      background: #fff;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .control-group { margin-bottom: 10px; }
+    .control-group label { display: block; font-size: 0.8rem; font-family: sans-serif; font-weight: bold; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; }
+
+    /* Teacher Mode Fullscreen Overlay */
+    .teacher-mode .page-left { display: none; }
+    .teacher-mode .page-right { width: 100%; }
+
+    /* Navigation Footer */
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      width: 100%;
+      max-width: 1100px;
+    }
+    .page-indicator { color: #a8a29e; font-family: sans-serif; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Toolbar -->
+  <div class="toolbar">
+    <h1>LIVING BOOK: AUDIT SIKLUS PENJUALAN (ARENS CH. 14)</h1>
+    <div>
+      <button class="btn" onclick="toggleMute()" id="muteBtn">🔊 Suara: ON</button>
+      <button class="btn" onclick="toggleTeacherMode()">👨‍🏫 Teacher Mode</button>
+    </div>
+  </div>
+
+  <!-- 3D Book Container -->
+  <div class="book-container" id="bookContainer">
+    <div class="book">
+      <div class="spine"></div>
+
+      <!-- LEFT PAGE: THEORY & FRAMING -->
+      <div class="page page-left" id="pageLeft">
+        <!-- Content dynamically injected via JS -->
+      </div>
+
+      <!-- RIGHT PAGE: INTERACTIVE LAB & POP-UP MODEL -->
+      <div class="page page-right" id="pageRight">
+        <!-- Interactive Lab dynamically injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Footer -->
+  <div class="nav-footer">
+    <button class="btn" onclick="prevChapter()">◄ Bab Sebelumnya</button>
+    <span class="page-indicator" id="pageIndicator">Bab 1 dari 5</span>
+    <button class="btn" onclick="nextChapter()">Bab Selanjutnya ►</button>
+  </div>
+
+<script>
+  let currentChapter = 0;
+  let isMuted = false;
+  let isTeacherMode = false;
+
+  // Web Audio API Paper Flip Sound Synthesizer
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playPageFlipSound() {
+    if (isMuted) return;
+    const bufferSize = audioCtx.sampleRate * 0.1;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 800;
+    noise.connect(filter);
+    filter.connect(audioCtx.destination);
+    noise.start();
+  }
+
+  // 5 Chapter Data Architecture
+  const chapters = [
+    {
+      title: "Misteri Penjualan Fiktif & Unbilled Shipment",
+      tag: "BAB 1: FENOMENA AUDIT & ANOMALI",
+      theoryHTML: `
+        <p>Siklus penjualan mencatat pengalihan hak atas barang kepada pelanggan. Namun, anomali sering terjadi akibat kelemahan otorisasi internal.</p>
+        <div class="formula-box">
+          <strong>Asersi Utama:</strong><br>
+          <bdi dir="ltr">Occurrence</bdi>: Vouching Jurnal ➔ Bill of Lading (BL)<br>
+          <bdi dir="ltr">Completeness</bdi>: Tracing BL ➔ Jurnal Penjualan
+        </div>
+        <div class="sticky-note">
+          📌 <strong>Petunjuk Audit:</strong> Faktur INV-18102 (PT Sentosa Retail) Rp 450M dicatat tanpa Surat Jalan. Sebaliknya, BL-14883 (Toko Bintang Baru) Rp 180M belum difaktur!
+        </div>
+        <div class="flap-container">
+          <div class="flap-header" onclick="toggleFlap(this)">
+            🔍 Miskonsepsi Siswa: "Adanya faktur otomatis membuktikan penjualan valid?" <span>▼</span>
+          </div>
+          <div class="flap-content">
+            ❌ <strong>Salah!</strong> Faktur tanpa Bill of Lading (BL) terverifikasi merupakan indikasi penjualan fiktif (AJE-01: Eliminasi Rp 450.000.000).
+          </div>
+        </div>
+      `,
+      labHTML: `
+        <div class="popup-viewport">
+          <svg width="240" height="180" viewBox="0 0 240 180">
+            <rect x="20" y="40" width="80" height="100" fill="#0284c7" rx="4"/>
+            <text x="30" y="90" fill="#fff" font-size="12">Faktur INV</text>
+            <path d="M100 90 L140 90" stroke="#f59e0b" stroke-width="4" marker-end="url(#arrow)"/>
+            <rect x="140" y="40" width="80" height="100" fill="#dc2626" rx="4"/>
+            <text x="150" y="90" fill="#fff" font-size="12">NO BL (Fiktif)</text>
+          </svg>
+        </div>
+        <div class="controls-card">
+          <label style="font-size:0.85rem; font-weight:bold;">Simulasi Pengujian Vouching INV-18102:</label>
+          <button class="btn" style="width:100%; margin-top:8px;" onclick="alert('Hasil Vouching: Konfirmasi SA 505 membantah pesanan. Diusulkan AJE-01 (-Rp 450M).')">Jalankan Vouching Audit</button>
+        </div>
+      `
+    },
+    {
+      title: "Metodologi TOC vs STOT (Arens Ch. 14)",
+      tag: "BAB 2: METODOLOGI AUDIT TRANSAKSI",
+      theoryHTML: `
+        <p>Auditor merancang Pengujian Pengendalian (TOC) untuk menguji efektivitas otorisasi, dan Pengujian Substantif Transaksi (STOT) untuk menguji salah saji moneter.</p>
+        <div class="formula-box">
+          <bdi dir="ltr">Audit Risk Model: AAR / (IR × CR) = PDR</bdi>
+        </div>
+        <div class="sticky-note">
+          📌 Jika Risiko Pengendalian (<bdi dir="ltr">Control Risk</bdi>) dinilai TINGGI, auditor wajib memperluas pengujian rincian saldo piutang.
+        </div>
+      `,
+      labHTML: `
+        <div class="popup-viewport">
+          <div style="text-align:center;">
+            <p style="color:#38bdf8; font-weight:bold;">Tingkat Efektivitas Pengendalian (CR)</p>
+            <h3 id="crReadout" style="font-size:2rem; margin:10px 0;">MODERAT</h3>
+          </div>
+        </div>
+        <div class="controls-card">
+          <div class="control-group">
+            <label>Geser Evaluasi Control Risk (CR):</label>
+            <input type="range" min="1" max="3" value="2" id="crSlider" oninput="updateCR(this.value)">
+          </div>
+        </div>
+      `
+    },
+    {
+      title: "Laboratorium Akurasi & Price List (INV-18103)",
+      tag: "BAB 3: KEAKURATAN HARGA FAKTUR",
+      theoryHTML: `
+        <p>Faktur INV-18103 (CV Megah Sentosa) dibebankan Rp 14.000.000/unit x 20 unit = Rp 280M. Namun Master Price List resmi mencatat Rp 10.000.000/unit.</p>
+        <div class="sticky-note">
+          📌 Terjadi kelebihan harga (overprice) sebesar Rp 80.000.000 yang melanggar Asersi Keakuratan (Accuracy).
+        </div>
+      `,
+      labHTML: `
+        <div class="popup-viewport">
+          <div style="text-align:center;">
+            <p>Harga Faktur vs Price List</p>
+            <p style="color:#f43f5e; font-size:1.2rem; font-weight:bold; margin-top:8px;">Overprice: Rp 80,000,000</p>
+          </div>
+        </div>
+        <div class="controls-card">
+          <button class="btn" style="width:100%;" onclick="alert('Usulan AJE-03: Dr. Penjualan Rp 80M / Cr. Piutang Usaha Rp 80M')">Tampilkan Jurnal AJE-03</button>
+        </div>
+      `
+    },
+    {
+      title: "Otorisasi Kredit & Aging Schedule (INV-18105)",
+      tag: "BAB 4: NILAI REALISASI BERSIH",
+      theoryHTML: `
+        <p>Faktur INV-18105 (PT Kirana Abadi - Rp 320M) diproses tanpa otorisasi kredit karena melampaui limit. Auditor mengevaluasi kecukupan cadangan piutang.</p>
+        <div class="formula-box">
+          <bdi dir="ltr">Audited Bad Debt Requirement = Rp 77.000.000</bdi><br>
+          Usulan AJE-04: <bdi dir="ltr">Rp 50.000.000</bdi>
+        </div>
+      `,
+      labHTML: `
+        <div class="popup-viewport">
+          <div style="font-size:0.85rem; text-align:left; padding:10px;">
+            <p>• Current (0-30 Hari): Rp 1.100M x 2% = Rp 22M</p>
+            <p>• 31-60 Hari: Rp 500M x 5% = Rp 25M</p>
+            <p>• 61-90 Hari: Rp 200M x 15% = Rp 30M</p>
+            <p style="color:#38bdf8; font-weight:bold; margin-top:6px;">Total Cadangan Audited: Rp 77M</p>
+          </div>
+        </div>
+        <div class="controls-card">
+          <button class="btn" style="width:100%;" onclick="alert('AJE-04: Dr. Beban Piutang Ragu-ragu Rp 50M / Cr. Cadangan Kerugian Piutang Rp 50M')">Eksekusi AJE-04</button>
+        </div>
+      `
+    },
+    {
+      title: "Tantangan Kertas Kerja Audit (WTB Engine)",
+      tag: "BAB 5: KUIS & EVALUASI AUDIT",
+      theoryHTML: `
+        <p>Uji pemahaman Anda mengenai dampak AJE terhadap Laporan Laba Rugi dan Posisi Keuangan PT Nusantara Utama Distribusi.</p>
+        <div class="sticky-note">
+          📌 Selesaikan kuis di halaman kanan untuk mendapatkan Bintang Evaluasi Auditor!
+        </div>
+      `,
+      labHTML: `
+        <div class="controls-card" style="text-align:left;">
+          <p style="font-size:0.85rem; font-weight:bold; margin-bottom:8px;">Berapakah Penjualan Bersih Audited PT Nusantara Utama Distribusi?</p>
+          <button class="btn" style="width:100%; margin-bottom:6px;" onclick="checkQuiz(false)">A. Rp 12.500.000.000</button>
+          <button class="btn" style="width:100%; margin-bottom:6px;" onclick="checkQuiz(true)">B. Rp 12.150.000.000</button>
+          <button class="btn" style="width:100%;" onclick="checkQuiz(false)">C. Rp 12.850.000.000</button>
+        </div>
+      `
+    }
+  ];
+
+  function renderChapter() {
+    playPageFlipSound();
+    const chap = chapters[currentChapter];
+    
+    document.getElementById('pageLeft').innerHTML = `
+      <div class="chapter-tag">${chap.tag}</div>
+      <h2>${chap.title}</h2>
+      ${chap.theoryHTML}
+    `;
+    
+    document.getElementById('pageRight').innerHTML = `
+      <div class="chapter-tag">LABORATORIUM INTERAKSI POP-UP</div>
+      ${chap.labHTML}
+    `;
+
+    document.getElementById('pageIndicator').innerText = `Bab ${currentChapter + 1} dari ${chapters.length}`;
+  }
+
+  function nextChapter() {
+    if (currentChapter < chapters.length - 1) {
+      currentChapter++;
+      renderChapter();
+    }
+  }
+
+  function prevChapter() {
+    if (currentChapter > 0) {
+      currentChapter--;
+      renderChapter();
+    }
+  }
+
+  function toggleFlap(elem) {
+    const content = elem.nextElementSibling;
+    content.style.display = (content.style.display === 'block') ? 'none' : 'block';
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    document.getElementById('muteBtn').innerText = isMuted ? "🔇 Suara: OFF" : "🔊 Suara: ON";
+  }
+
+  function toggleTeacherMode() {
+    isTeacherMode = !isTeacherMode;
+    document.getElementById('bookContainer').classList.toggle('teacher-mode', isTeacherMode);
+  }
+
+  function updateCR(val) {
+    const readouts = ["SANGAT RENDAH", "MODERAT / SEDANG", "TINGGI (Substantif Perluas)"];
+    document.getElementById('crReadout').innerText = readouts[val - 1];
+  }
+
+  function checkQuiz(isCorrect) {
+    if (isCorrect) {
+      alert('🎉 BENAR! Penjualan Unadjusted Rp 12.500M dikurangi AJE-01 (Rp 450M) & AJE-03 (Rp 80M) ditambah AJE-02 (Rp 180M) = Rp 12.150.000.000 (Audited).');
+    } else {
+      alert('❌ SALAH! Perhatikan eliminasi AJE-01 (Rp 450M), AJE-03 (Rp 80M), dan penambahan AJE-02 (Rp 180M).');
+    }
+  }
+
+  // Initialize
+  renderChapter();
+</script>
+</body>
+</html>

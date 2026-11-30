@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Interaktif Siklus Penjualan & Penerimaan Kas - PT NJD</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            rigBg: '#090d16',
+            panelBg: '#0f172a',
+            cardBg: '#131d31',
+            accentCyan: '#38bdf8',
+            accentAmber: '#f59e0b',
+            accentRose: '#f43f5e',
+            accentEmerald: '#10b981',
+            wireframe: '#1e293b'
+          },
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Fira Code', 'Courier New', 'monospace'],
+            sans: ['Inter', 'Segoe UI', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes scanPulse {
+      0%, 100% { opacity: 0.25; transform: scale(0.98); }
+      50% { opacity: 0.65; transform: scale(1.02); }
+    }
+    @keyframes flowIso {
+      to { stroke-dashoffset: -32; }
+    }
+    .flow-active {
+      stroke-dasharray: 6, 6;
+      animation: flowIso 1.2s linear infinite;
+    }
+    .scanner-beam {
+      animation: scanPulse 2.4s ease-in-out infinite;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-[#060a12] text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- Main Application Wrapper -->
+  <main class="max-w-[1360px] mx-auto w-full p-3 sm:p-5 flex-1 flex flex-col gap-4">
+
+    <!-- Top Row: Isometric Stage Rig (Left 65%) + PAJE Journal Proposal Panel (Right 35%) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT: Isometric Inspection Rig Stage -->
+      <div class="lg:col-span-8 bg-[#090e1a] border border-slate-800 rounded-2xl p-4 flex flex-col shadow-2xl relative overflow-hidden">
+        
+        <!-- Header Status Bar over Rig -->
+        <div class="flex items-center justify-between pb-2 border-b border-slate-800/80 text-xs font-mono">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+            <span class="text-slate-300 font-bold uppercase tracking-wider text-[11px]">INSPECTION RIG: ALUR TRANSAKSI PERSPEKTIF ISOMETRIK</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="liveStatusTag" class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">MONITORING AKTIF</span>
+          </div>
+        </div>
+
+        <!-- Warning Subtitle Bar (Red text like in lecturer's screen) -->
+        <div class="pt-2 text-[12px] text-rose-400 font-mono flex items-center justify-between">
+          <span id="rigWarningText" class="truncate font-semibold">Faktur fiktif dicatat mendahului atau tanpa bukti pengiriman barang.</span>
+          <span id="stepCounterBadge" class="text-slate-400 text-xs shrink-0">Tahap: <span class="text-cyan-400 font-bold">1 / 5</span></span>
+        </div>
+
+        <!-- SVG 3D Isometric Projection Stage -->
+        <div class="relative w-full h-[320px] sm:h-[350px] bg-[#050811] rounded-xl mt-3 border border-slate-800/60 flex items-center justify-center overflow-hidden">
+          <svg id="isoSvg" class="w-full h-full" viewBox="0 0 860 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Scanner Pyramidal Gradient -->
+              <linearGradient id="scanBeamGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.8" />
+                <stop offset="60%" stop-color="#0284c7" stop-opacity="0.3" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+              </linearGradient>
+
+              <!-- Isometric Base Gradient -->
+              <linearGradient id="baseGridGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0e1726" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#070b14" stop-opacity="0.95" />
+              </linearGradient>
+
+              <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+
+            <!-- Isometric Base Plat (Diamond Perspective Grid) -->
+            <polygon points="430,70 780,180 430,310 80,180" fill="url(#baseGridGrad)" stroke="#1e293b" stroke-width="2"/>
+            
+            <!-- Isometric Grid Lines inside platform -->
+            <line x1="255" y1="125" x2="605" y2="245" stroke="#172236" stroke-width="1.2" stroke-dasharray="3,3"/>
+            <line x1="605" y1="125" x2="255" y2="245" stroke="#172236" stroke-width="1.2" stroke-dasharray="3,3"/>
+
+            <!-- Connecting Iso Pipeline (Connecting 5 Stations) -->
+            <!-- Path: 1 (180,165) -> 2 (305,215) -> 3 (430,265) -> 4 (565,215) -> 5 (680,165) -->
+            <path d="M 180 165 L 305 215 L 430 265 L 565 215 L 680 165" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+            <path id="activeFlowLine" d="M 180 165 L 305 215 L 430 265 L 565 215 L 680 165" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" class="flow-active"/>
+
+            <!-- SCANNER PYRAMID / HOLOGRAPHIC PROBE (Moves dynamically based on step) -->
+            <g id="isoScannerBeam" transform="translate(0, 0)" class="transition-transform duration-700 ease-out">
+              <!-- Holographic Cone -->
+              <polygon id="scannerCone" points="180,60 120,165 240,165" fill="url(#scanBeamGrad)" class="scanner-beam"/>
+              <!-- Scanner Origin Device Box -->
+              <polygon points="160,52 200,52 210,65 150,65" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5" filter="url(#neonGlow)"/>
+              <line x1="180" y1="20" x2="180" y2="52" stroke="#38bdf8" stroke-width="2" stroke-dasharray="2,2"/>
+              <circle cx="180" cy="58" r="3" fill="#38bdf8" filter="url(#neonGlow)"/>
+            </g>
+
+            <!-- 5 ISOMETRIC STATIONS (Pins, Circles & Labels matching lecturer's rig) -->
+
+            <!-- STN 1: SO / Otorisasi Kredit -->
+            <g class="cursor-pointer" onclick="setRigStep(1)">
+              <line x1="180" y1="165" x2="180" y2="120" stroke="#38bdf8" stroke-width="2"/>
+              <circle id="isoPin1" cx="180" cy="120" r="14" fill="#090d16" stroke="#38bdf8" stroke-width="2.5" class="transition-all"/>
+              <text x="180" y="124" fill="#38bdf8" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">SO</text>
+              <text x="180" y="185" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">1. Otorisasi Kredit</text>
+              <text x="180" y="198" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">Sales Order</text>
+            </g>
+
+            <!-- STN 2: Surat Jalan (Bill of Lading) -->
+            <g class="cursor-pointer" onclick="setRigStep(2)">
+              <line x1="305" y1="215" x2="305" y2="170" stroke="#475569" stroke-width="2"/>
+              <circle id="isoPin2" cx="305" cy="170" r="14" fill="#090d16" stroke="#475569" stroke-width="2" class="transition-all"/>
+              <text x="305" y="174" fill="#94a3b8" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">BL</text>
+              <text x="305" y="235" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">2. Surat Jalan</text>
+              <text x="305" y="248" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">Bill of Lading</text>
+            </g>
+
+            <!-- STN 3: Faktur Penjualan (Billing Invoice) -->
+            <g class="cursor-pointer" onclick="setRigStep(3)">
+              <line x1="430" y1="265" x2="430" y2="220" stroke="#475569" stroke-width="2"/>
+              <circle id="isoPin3" cx="430" cy="220" r="14" fill="#090d16" stroke="#475569" stroke-width="2" class="transition-all"/>
+              <text x="430" y="224" fill="#94a3b8" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">INV</text>
+              <text x="430" y="285" fill="#f59e0b" font-size="11" font-weight="bold" text-anchor="middle">3. Faktur Penjualan</text>
+              <text x="430" y="298" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">Billing Match</text>
+            </g>
+
+            <!-- STN 4: Penerimaan Kas -->
+            <g class="cursor-pointer" onclick="setRigStep(4)">
+              <line x1="565" y1="215" x2="565" y2="170" stroke="#475569" stroke-width="2"/>
+              <circle id="isoPin4" cx="565" cy="170" r="14" fill="#090d16" stroke="#475569" stroke-width="2" class="transition-all"/>
+              <text x="565" y="174" fill="#94a3b8" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">CR</text>
+              <text x="565" y="235" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">4. Penerimaan Kas</text>
+              <text x="565" y="248" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">Remittance / Bank</text>
+            </g>
+
+            <!-- STN 5: Buku Besar & AR -->
+            <g class="cursor-pointer" onclick="setRigStep(5)">
+              <line x1="680" y1="165" x2="680" y2="120" stroke="#475569" stroke-width="2"/>
+              <circle id="isoPin5" cx="680" cy="120" r="14" fill="#090d16" stroke="#475569" stroke-width="2" class="transition-all"/>
+              <text x="680" y="124" fill="#94a3b8" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">GL</text>
+              <text x="680" y="185" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">5. Buku Besar & AR</text>
+              <text x="680" y="198" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">General Ledger</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Bottom Slider Controller & Step Navigators -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+          <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+            <span class="text-xs font-mono text-slate-400 shrink-0">Tahap Siklus:</span>
+            <input type="range" id="stageSlider" min="1" max="5" value="1" oninput="setRigStep(parseInt(this.value))" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400">
+            <span id="sliderValueText" class="text-xs font-mono text-cyan-400 font-bold shrink-0">1/5</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="prevRigStep()" class="px-3 py-1 rounded-md bg-[#131d31] hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-200 transition-colors">
+              &larr; Prev
+            </button>
+            <button onclick="nextRigStep()" class="px-3 py-1 rounded-md bg-[#131d31] hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-200 transition-colors">
+              Next &rarr;
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: Usulan Jurnal Audit (PAJE) & Hasil Sampling Panel -->
+      <div class="lg:col-span-4 bg-[#090e1a] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-2xl">
+        <div>
+          <!-- Title & Tag Badge -->
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded bg-amber-400"></span>
+              <h2 class="text-xs font-mono font-bold text-slate-100 uppercase tracking-wider">USULAN JURNAL AUDIT (PAJE)</h2>
+            </div>
+            <span id="pajeStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+              AJE REQUIRED
+            </span>
+          </div>
+
+          <!-- Description / Test Result -->
+          <div class="mt-3">
+            <p id="pajeAuditSummary" class="text-xs text-slate-300 leading-relaxed font-sans">
+              Hasil sampling kepatuhan dan pengujian substantif mendeteksi pengakuan penjualan tanpa surat jalan fisik pengiriman barang yang sah.
+            </p>
+          </div>
+
+          <!-- Journal Entry Display Box (Dark Terminal Box) -->
+          <div class="mt-3.5 bg-[#050811] border border-slate-800/90 rounded-xl p-3.5 font-mono text-xs">
+            <div class="text-[11px] text-slate-500 mb-2 flex items-center justify-between">
+              <span id="pajeRefCode">REF: PAJE-01 (KASUS A)</span>
+              <span id="pajeAssertionTag" class="text-cyan-400 font-bold">OCCURRENCE</span>
+            </div>
+            <div id="pajeJournalText" class="space-y-1.5">
+              <div class="text-rose-400">(Dr) Penjualan &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Rp 450.000.000</div>
+              <div class="text-slate-300 pl-4">(Cr) Piutang Usaha &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Rp 450.000.000</div>
+              <div class="text-[10px] text-slate-500 pt-1 italic">// Membatalkan penjualan fiktif INV-18102 tanpa dokumen B/L sah</div>
+            </div>
+          </div>
+
+          <!-- Telemetry mini statistics strip -->
+          <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] font-mono">
+            <div class="bg-[#050811] p-2 rounded-lg border border-slate-800/80">
+              <div class="text-slate-500 text-[10px]">SALDO KLIEN</div>
+              <div id="valUnadjustedText" class="text-slate-200 font-bold mt-0.5">Rp 12.500M</div>
+            </div>
+            <div class="bg-[#050811] p-2 rounded-lg border border-slate-800/80">
+              <div class="text-slate-500 text-[10px]">SALDO AUDITED</div>
+              <div id="valAuditedText" class="text-emerald-400 font-bold mt-0.5">Rp 12.050M</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Copy to Clipboard Button (Matching Lecturer's Screen) -->
+        <div class="mt-4 pt-3 border-t border-slate-800">
+          <button onclick="copyPAJEToClipboard()" class="w-full py-2 px-3 rounded-lg bg-[#131d31] hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-mono text-xs flex items-center justify-center gap-2 transition-all active:scale-98">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span id="copyButtonText">Salin PAJE ke Clipboard</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Row: Temuan Audit Case Catalog (Like Lecturer's Case A to F Cards) -->
+    <section class="bg-[#090e1a] border border-slate-800 rounded-2xl p-4 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between pb-3 border-b border-slate-800/80 gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <h2 class="text-xs font-mono font-bold text-slate-100 uppercase tracking-wide">
+            Katalog Temuan Audit PT Nusantara Jaya Distrindo (Data Kasus Anda)
+          </h2>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">&mdash; Injeksi kasus anomali untuk evaluasi defisiensi kontrol & pengujian substantif</span>
+        </div>
+        <button onclick="resetRigToNormal()" class="px-2.5 py-1 rounded bg-[#131d31] hover:bg-slate-800 border border-slate-700 text-slate-300 font-mono text-xs flex items-center gap-1.5 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3 h-3 text-cyan-400"></i>
+          <span>Reset Rig ke Normal</span>
+        </button>
+      </div>
+
+      <!-- Grid Cards: Kasus A, B, C, D, E, F -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-3">
+        
+        <!-- KASUS A -->
+        <div onclick="selectAuditCase('A')" id="caseCardA" class="case-card cursor-pointer p-2.5 rounded-xl border bg-[#050811] border-cyan-500/50 ring-1 ring-cyan-500/30 transition-all hover:border-cyan-400">
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold">KASUS A</span>
+            <span class="text-slate-500">INV-18102</span>
+          </div>
+          <div class="text-[11px] font-bold text-white mt-1.5 truncate">Faktur Fiktif INV-18102</div>
+          <p class="text-[10px] text-slate-400 mt-0.5 leading-snug line-clamp-2">
+            Penjualan Rp 450M diakui tanpa pengiriman fisik barang (B/L fiktif).
+          </p>
+          <div class="mt-2 text-[9px] font-mono text-rose-400 font-semibold truncate">
+            Keterjadian (Occurrence) &bull;
+          </div>
+        </div>
+
+        <!-- KASUS B -->
+        <div onclick="selectAuditCase('B')" id="caseCardB" class="case-card cursor-pointer p-2.5 rounded-xl border bg-[#050811] border-slate-800 transition-all hover:border-emerald-500/50">
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">KASUS B</span>
+            <span class="text-slate-500">BL-14883</span>
+          </div>
+          <div class="text-[11px] font-bold text-white mt-1.5 truncate">Unbilled CV BT</div>
+          <p class="text-[10px] text-slate-400 mt-0.5 leading-snug line-clamp-2">
+            Surat jalan Rp 180M keluar gudang namun tertunda dan belum difakturkan.
+          </p>
+          <div class="mt-2 text-[9px] font-mono text-emerald-400 font-semibold truncate">
+            Kelengkapan (Completeness) &bull;
+          </div>
+        </div>
+
+        <!-- KASUS C -->
+        <div onclick="selectAuditCase('C')" id="caseCardC" class="case-card cursor-pointer p-2.5 rounded-xl border bg-[#050811] border-slate-800 transition-all hover:border-amber-500/50">
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold">KASUS C</span>
+            <span class="text-slate-500">INV-18103</span>
+          </div>
+          <div class="text-[11px] font-bold text-white mt-1.5 truncate">Salah Hitung UD JA</div>
+          <p class="text-[10px] text-slate-400 mt-0.5 leading-snug line-clamp-2">
+            Penyimpangan harga Rp 80M akibat tarif tidak cocok dengan master price.
+          </p>
+          <div class="mt-2 text-[9px] font-mono text-amber-400 font-semibold truncate">
+            Akurasi Nilai (Accuracy) &bull;
+          </div>
+        </div>
+
+        <!-- KASUS D -->
+        <div onclick="selectAuditCase('D')" id="caseCardD" class="case-card cursor-pointer p-2.5 rounded-xl border bg-[#050811] border-slate-800 transition-all hover:border-cyan-500/50">
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold">KASUS D</span>
+            <span class="text-slate-500">SO-5502</span>
+          </div>
+          <div class="text-[11px] font-bold text-white mt-1.5 truncate">Limit Kredit CV MT</div>
+          <p class="text-[10px] text-slate-400 mt-0.5 leading-snug line-clamp-2">
+            Persetujuan pesanan melebihi pagu kredit tanpa otorisasi pimpinan.
+          </p>
+          <div class="mt-2 text-[9px] font-mono text-cyan-400 font-semibold truncate">
+            Otorisasi / Valuation &bull;
+          </div>
+        </div>
+
+        <!-- KASUS E -->
+        <div onclick="selectAuditCase('E')" id="caseCardE" class="case-card cursor-pointer p-2.5 rounded-xl border bg-[#050811] border-slate-800 transition-all hover:border-purple-500/50">
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400 font-bold">KASUS E</span>
+            <span class="text-slate-500">CHK-88210</span>
+          </div>
+          <div class="text-[11px] font-bold text-white mt-1.5 truncate">Kas Tertunda PT GM</div>
+          <p class="text-[10px] text-slate-400 mt-0.5 leading-snug line-clamp-2">
+            Cek penerimaan kas Rp 60M mengendap 5 hari di laci tanpa penyetoran.
+          </p>
+          <div class="mt-2 text-[9px] font-mono text-purple-400 font-semibold truncate">
+            Ketepatan Waktu / Timing &bull;
+          </div>
+        </div>
+
+        <!-- KASUS F -->
+        <div onclick="selectAuditCase('F')" id="caseCardF" class="case-card cursor-pointer p-2.5 rounded-xl border bg-[#050811] border-slate-800 transition-all hover:border-indigo-500/50">
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400 font-bold">KASUS F</span>
+            <span class="text-slate-500">TRF-18400</span>
+          </div>
+          <div class="text-[11px] font-bold text-white mt-1.5 truncate">Pemisahan Tugas Kasir</div>
+          <p class="text-[10px] text-slate-400 mt-0.5 leading-snug line-clamp-2">
+            Kasir merangkap pembukuan AR, setoran transfer rawan lapping.
+          </p>
+          <div class="mt-2 text-[9px] font-mono text-indigo-400 font-semibold truncate">
+            Segregation of Duties &bull;
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Bottom Collapsible: Matriks Metodologi Audit Siklus Penjualan & Penerimaan Kas (Arens et al.) -->
+    <section class="bg-[#090e1a] border border-slate-800 rounded-2xl p-4 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+          <h2 class="text-xs font-mono font-bold text-slate-100 uppercase tracking-wide">
+            Matriks Metodologi Audit Siklus Penjualan & Penerimaan Kas (Arens et al.)
+          </h2>
+        </div>
+        <span class="text-[10px] font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">ARENS 18th ED &bull; CH. 14</span>
+      </div>
+
+      <div class="overflow-x-auto mt-3">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 bg-[#050811] text-slate-400 font-mono text-[10px]">
+              <th class="p-2.5 font-semibold">Tujuan Audit Transaksi</th>
+              <th class="p-2.5 font-semibold">Asersi Manajemen</th>
+              <th class="p-2.5 font-semibold">Defisiensi Kontrol Kunci</th>
+              <th class="p-2.5 font-semibold">Arah Pengujian</th>
+              <th class="p-2.5 font-semibold">Pengujian Pengendalian (TOC)</th>
+              <th class="p-2.5 font-semibold">Pengujian Substantif (STOT)</th>
+            </tr>
+          </thead>
+          <tbody id="matrixTableBody" class="divide-y divide-slate-800/80 text-slate-300 font-sans text-[11px]">
+            <!-- Generated rows -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Script Implementation -->
+  <script>
+    // State
+    let currentStep = 1;
+    let selectedCaseKey = 'A';
+
+    // Scanner beam X translation positions for stages 1 to 5
+    // Station coordinates in isometric SVG:
+    // Stn 1: 180, Stn 2: 305, Stn 3: 430, Stn 4: 565, Stn 5: 680
+    // Relative shift from beam default (180):
+    const scannerShifts = {
+      1: 0,
+      2: 125,
+      3: 250,
+      4: 385,
+      5: 500
+    };
+
+    // Data corresponding to your client findings & Arens Ch. 14
+    const caseDatabase = {
+      'A': {
+        code: 'A',
+        doc: 'INV-18102',
+        title: 'Faktur Fiktif INV-18102',
+        warning: 'Faktur fiktif dicatat mendahului atau tanpa bukti pengiriman fisik barang (B/L).',
+        step: 5, // Triggers investigation at General Ledger / Sales record
+        assertion: 'OCCURRENCE (KETERJADIAN)',
+        pajeStatus: 'AJE REQUIRED',
+        pajeBadgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+        pajeSummary: 'Hasil vouching jurnal penjualan ke dokumen pengiriman fisik mengungkap bahwa faktur INV-18102 sebesar Rp 450M dicatat tanpa adanya Bill of Lading yang valid.',
+        pajeRef: 'REF: PAJE-01 (OCCURRENCE)',
+        unadjusted: 'Rp 12.500M',
+        audited: 'Rp 12.050M',
+        pajeLines: [
+          { dr: '(Dr) Penjualan', cr: '', amount: 'Rp 450.000.000', color: 'text-rose-400' },
+          { dr: '', cr: '(Cr) Piutang Usaha', amount: 'Rp 450.000.000', color: 'text-slate-300' }
+        ],
+        memo: '// Eliminasi pencatatan penjualan fiktif tanpa surat jalan sah (Arens Ch. 14)'
+      },
+      'B': {
+        code: 'B',
+        doc: 'BL-14883',
+        title: 'Unbilled Shipment BL-14883',
+        warning: 'Barang telah keluar gudang dengan surat jalan sah, namun belum difakturkan/dicatat.',
+        step: 2, // Triggers at shipping stage
+        assertion: 'COMPLETENESS (KELENGKAPAN)',
+        pajeStatus: 'AJE REQUIRED',
+        pajeBadgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        pajeSummary: 'Hasil tracing dokumen pengiriman barang BL-14883 ke buku faktur menunjukkan barang senilai Rp 180M telah keluar gudang namun belum dibukukan.',
+        pajeRef: 'REF: PAJE-02 (COMPLETENESS)',
+        unadjusted: 'Rp 12.500M',
+        audited: 'Rp 12.680M',
+        pajeLines: [
+          { dr: '(Dr) Piutang Usaha', cr: '', amount: 'Rp 180.000.000', color: 'text-emerald-400' },
+          { dr: '', cr: '(Cr) Penjualan', amount: 'Rp 180.000.000', color: 'text-slate-300' }
+        ],
+        memo: '// Mengakui pendapatan dari pengiriman barang riil yang belum terbit faktur'
+      },
+      'C': {
+        code: 'C',
+        doc: 'INV-18103',
+        title: 'Salah Hitung UD JA',
+        warning: 'Faktur dihitung dengan harga satuan yang menyimpang dari daftar harga resmi.',
+        step: 3, // Billing invoice stage
+        assertion: 'ACCURACY (KEAKURATAN NILAI)',
+        pajeStatus: 'AJE REQUIRED',
+        pajeBadgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+        pajeSummary: 'Pemeriksaan ulang perhitungan faktur INV-18103 menemukan selisih tarif sebesar Rp 80M lebih tinggi dibanding daftar harga jual yang disetujui.',
+        pajeRef: 'REF: PAJE-03 (ACCURACY)',
+        unadjusted: 'Rp 12.500M',
+        audited: 'Rp 12.420M',
+        pajeLines: [
+          { dr: '(Dr) Penjualan', cr: '', amount: 'Rp 80.000.000', color: 'text-amber-400' },
+          { dr: '', cr: '(Cr) Piutang Usaha', amount: 'Rp 80.000.000', color: 'text-slate-300' }
+        ],
+        memo: '// Penyesuaian kelebihan tagihan faktur terhadap daftar harga resmi master'
+      },
+      'D': {
+        code: 'D',
+        doc: 'SO-5502',
+        title: 'Limit Kredit CV MT',
+        warning: 'Persetujuan pesanan melebihi limit pagu kredit tanpa otorisasi manajer keuangan.',
+        step: 1, // Credit authorization stage
+        assertion: 'VALUATION & REALIZABLE VALUE',
+        pajeStatus: 'AJE REQUIRED',
+        pajeBadgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+        pajeSummary: 'Penerobosan batas pagu kredit Rp 100M tanpa persetujuan meningkatkan risiko kredit macet sehingga diperlukan penyisihan tambahan.',
+        pajeRef: 'REF: PAJE-04 (VALUATION)',
+        unadjusted: 'Rp 12.500M',
+        audited: 'Rp 12.500M (Cadangan +)',
+        pajeLines: [
+          { dr: '(Dr) Beban Kerugian Piutang', cr: '', amount: 'Rp 50.000.000', color: 'text-cyan-400' },
+          { dr: '', cr: '(Cr) Cadangan Penurunan Nilai AR', amount: 'Rp 50.000.000', color: 'text-slate-300' }
+        ],
+        memo: '// Pembentukan cadangan penurunan nilai piutang atas debitur over-limit'
+      },
+      'E': {
+        code: 'E',
+        doc: 'CHK-88210',
+        title: 'Kas Tertunda PT GM',
+        warning: 'Cek penerimaan kas Rp 60M mengendap 5 hari di laci kasir sebelum disetor ke bank.',
+        step: 4, // Cash receipt stage
+        assertion: 'TIMING / KETEPATAN WAKTU',
+        pajeStatus: 'DEFICIENCY NOTE',
+        pajeBadgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+        pajeSummary: 'Penyetoran kas terlambat melewati tanggal pisah batas buku. Ditemukan defisiensi pengendalian internal pada bagian penerimaan kas.',
+        pajeRef: 'REF: DEF-01 (INTERNAL CONTROL)',
+        unadjusted: 'Rp 12.500M',
+        audited: 'Rp 12.500M',
+        pajeLines: [
+          { dr: '(Dr) Kas di Bank', cr: '', amount: 'Rp 60.000.000', color: 'text-purple-400' },
+          { dr: '', cr: '(Cr) Kas Belum Disetor (Undeposited)', amount: 'Rp 60.000.000', color: 'text-slate-300' }
+        ],
+        memo: '// Rekonsiliasi fisik setoran kas tertunda pada akhir periode'
+      },
+      'F': {
+        code: 'F',
+        doc: 'TRF-18400',
+        title: 'Pemisahan Tugas Kasir',
+        warning: 'Kasir merangkap pemegang buku pembantu AR sehingga kontrol pemisahan tugas lemah.',
+        step: 4, // Cash receipts / records stage
+        assertion: 'SEGREGATION OF DUTIES',
+        pajeStatus: 'NO AJE (CONTROL DEFICIENCY)',
+        pajeBadgeClass: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+        pajeSummary: 'Ketiadaan pemisahan tugas antara penerima kas dan pencatat buku pembantu piutang menimbulkan celah lapping; direkomendasikan perbaikan SOP.',
+        pajeRef: 'REF: ML-02 (MANAGEMENT LETTER)',
+        unadjusted: 'Rp 12.500M',
+        audited: 'Rp 12.500M',
+        pajeLines: [
+          { dr: '[Catatan Audit]', cr: '', amount: 'Tanpa Jurnal Penyesuaian', color: 'text-indigo-300' },
+          { dr: '', cr: 'Rekomendasi Manajemen Letter', amount: 'Pemisahan Kasir & AR', color: 'text-slate-400' }
+        ],
+        memo: '// Temuan defisiensi signifikan pengendalian internal (Report to Audit Committee)'
+      }
+    };
+
+    // Matrix Table content (Arens Ch. 14)
+    const tableData = [
+      {
+        target: 'Keterjadian (Occurrence)',
+        assertion: 'Keterjadian',
+        deficiency: 'Faktur diterbitkan tanpa pengiriman fisik riil (fiktif).',
+        direction: 'Vouching (Jurnal ➔ B/L)',
+        toc: 'Pemeriksaan otomatis three-way match sebelum posting.',
+        stot: 'Vouching sampel ayat jurnal penjualan ke surat jalan & PO.'
+      },
+      {
+        target: 'Kelengkapan (Completeness)',
+        assertion: 'Kelengkapan',
+        deficiency: 'Pengiriman barang terlupa atau sengaja tidak ditagihkan.',
+        direction: 'Tracing (B/L ➔ Jurnal)',
+        toc: 'Pertanggungjawaban urutan B/L bernomor urut tercetak.',
+        stot: 'Tracing sampel surat jalan ke buku faktur & jurnal penjualan.'
+      },
+      {
+        target: 'Keakuratan (Accuracy)',
+        assertion: 'Keakuratan Nilai',
+        deficiency: 'Kesalahan harga satuan atau perkalian matematis.',
+        direction: 'Recalculation',
+        toc: 'Verifikasi independen harga terhadap master price list.',
+        stot: 'Hitung ulang faktur & cocokkan dengan daftar tarif sah.'
+      },
+      {
+        target: 'Posting & Summarization',
+        assertion: 'Akurasi Pembukuan',
+        deficiency: 'Kesalahan posting saldo ke buku pembantu debitur.',
+        direction: 'Footing & Cross-footing',
+        toc: 'Rekonsiliasi berkala buku pembantu piutang ke buku besar.',
+        stot: 'Uji penjumlahan jurnal penjualan dan telusuri ke GL.'
+      },
+      {
+        target: 'Klasifikasi (Classification)',
+        assertion: 'Klasifikasi',
+        deficiency: 'Penjualan aset tetap dicatat sebagai penjualan dagang.',
+        direction: 'COA Verification',
+        toc: 'Bagan akun terintegrasi dengan validasi komputer.',
+        stot: 'Review faktur penjualan untuk memastikan akun yang tepat.'
+      },
+      {
+        target: 'Pisah Batas (Timing/Cut-off)',
+        assertion: 'Ketepatan Waktu',
+        deficiency: 'Penjualan periode berjalan dicatat di awal tahun depan.',
+        direction: 'Cut-off Testing',
+        toc: 'Kewajiban penginputan tanggal B/L saat penagihan.',
+        stot: 'Bandingkan tanggal surat jalan dengan tanggal jurnal.'
+      }
+    ];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderMatrix();
+      selectAuditCase('A');
+    });
+
+    // Step change handler
+    function setRigStep(stepNumber) {
+      currentStep = stepNumber;
+      document.getElementById('stageSlider').value = stepNumber;
+      document.getElementById('sliderValueText').innerText = `${stepNumber}/5`;
+      document.getElementById('stepCounterBadge').innerHTML = `Tahap: <span class="text-cyan-400 font-bold">${stepNumber} / 5</span>`;
+
+      // Move scanner beam
+      const shiftX = scannerShifts[stepNumber] || 0;
+      document.getElementById('isoScannerBeam').setAttribute('transform', `translate(${shiftX}, 0)`);
+
+      // Update Isometric pin circles
+      for (let i = 1; i <= 5; i++) {
+        const pin = document.getElementById(`isoPin${i}`);
+        if (i === stepNumber) {
+          pin.setAttribute('stroke', '#38bdf8');
+          pin.setAttribute('stroke-width', '3');
+          pin.setAttribute('fill', '#0c4a6e');
+        } else {
+          pin.setAttribute('stroke', '#475569');
+          pin.setAttribute('stroke-width', '2');
+          pin.setAttribute('fill', '#090d16');
+        }
+      }
+    }
+
+    function prevRigStep() {
+      if (currentStep > 1) {
+        setRigStep(currentStep - 1);
+      }
+    }
+
+    function nextRigStep() {
+      if (currentStep < 5) {
+        setRigStep(currentStep + 1);
+      }
+    }
+
+    // Select Case handler
+    function selectAuditCase(caseKey) {
+      selectedCaseKey = caseKey;
+      const data = caseDatabase[caseKey];
+
+      // Highlight active card
+      ['A', 'B', 'C', 'D', 'E', 'F'].forEach(k => {
+        const card = document.getElementById(`caseCard${k}`);
+        if (k === caseKey) {
+          card.className = "case-card cursor-pointer p-2.5 rounded-xl border bg-[#0d172b] border-cyan-400 ring-1 ring-cyan-400 shadow-lg shadow-cyan-500/10 transition-all";
+        } else {
+          card.className = "case-card cursor-pointer p-2.5 rounded-xl border bg-[#050811] border-slate-800 transition-all hover:border-slate-700";
+        }
+      });
+
+      // Update Isometric Rig to related step
+      setRigStep(data.step);
+
+      // Update Warning Text & Details
+      document.getElementById('rigWarningText').innerText = data.warning;
+      document.getElementById('pajeStatusBadge').innerText = data.pajeStatus;
+      document.getElementById('pajeStatusBadge').className = `text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${data.pajeBadgeClass}`;
+      document.getElementById('pajeAuditSummary').innerText = data.pajeSummary;
+      document.getElementById('pajeRefCode').innerText = data.pajeRef;
+      document.getElementById('pajeAssertionTag').innerText = data.assertion;
+      document.getElementById('valUnadjustedText').innerText = data.unadjusted;
+      document.getElementById('valAuditedText').innerText = data.audited;
+
+      // Render journal lines
+      const jBox = document.getElementById('pajeJournalText');
+      let html = '';
+      data.pajeLines.forEach(l => {
+        if (l.dr) {
+          html += `<div class="${l.color} font-semibold">${l.dr} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${l.amount}</div>`;
+        } else if (l.cr) {
+          html += `<div class="${l.color} pl-4">${l.cr} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${l.amount}</div>`;
+        }
+      });
+      html += `<div class="text-[10px] text-slate-500 pt-1 italic">${data.memo}</div>`;
+      jBox.innerHTML = html;
+    }
+
+    // Reset Rig back to normal / baseline
+    function resetRigToNormal() {
+      selectAuditCase('A');
+      setRigStep(1);
+      document.getElementById('rigWarningText').innerText = "Mode normal: Seluruh stasiun verifikasi aktif tanpa anomali injeksi.";
+      document.getElementById('liveStatusTag').innerText = "RIG RESET OK";
+      setTimeout(() => {
+        document.getElementById('liveStatusTag').innerText = "MONITORING AKTIF";
+      }, 1500);
+    }
+
+    // Copy PAJE to Clipboard using document.execCommand('copy')
+    function copyPAJEToClipboard() {
+      const data = caseDatabase[selectedCaseKey];
+      let textToCopy = `USULAN JURNAL AUDIT (PAJE) - ${data.title}\n`;
+      textToCopy += `${data.pajeRef} | Asersi: ${data.assertion}\n`;
+      data.pajeLines.forEach(l => {
+        if (l.dr) textToCopy += `${l.dr} : ${l.amount}\n`;
+        if (l.cr) textToCopy += `   ${l.cr} : ${l.amount}\n`;
+      });
+      textToCopy += `${data.memo}\n`;
+
+      const dummy = document.createElement("textarea");
+      document.body.appendChild(dummy);
+      dummy.value = textToCopy;
+      dummy.select();
+      try {
+        document.execCommand("copy");
+        const btnText = document.getElementById('copyButtonText');
+        const old = btnText.innerText;
+        btnText.innerText = "Tersalin ke Clipboard!";
+        setTimeout(() => {
+          btnText.innerText = old;
+        }, 1800);
+      } catch (err) {
+        console.error("Gagal menyalin text", err);
+      }
+      document.body.removeChild(dummy);
+    }
+
+    // Render Matrix Table
+    function renderMatrix() {
+      const tbody = document.getElementById('matrixTableBody');
+      tbody.innerHTML = '';
+      tableData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-900/60 transition-colors border-b border-slate-800/80";
+        tr.innerHTML = `
+          <td class="p-2.5 font-bold text-white">${row.target}</td>
+          <td class="p-2.5 font-mono text-cyan-400">${row.assertion}</td>
+          <td class="p-2.5 text-rose-300/90">${row.deficiency}</td>
+          <td class="p-2.5 font-mono text-slate-400">${row.direction}</td>
+          <td class="p-2.5 text-slate-300">${row.toc}</td>
+          <td class="p-2.5 text-slate-300">${row.stot}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>
