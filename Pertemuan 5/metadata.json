@@ -1,0 +1,6 @@
+{
+  "name": "Nusantara Audit 3D — Diorama Siklus Penjualan",
+  "description": "Simulasi audit interaktif berbasis diorama 3D Stroked Toon untuk menginvestigasi anomali siklus penjualan dan menyusun Jurnal Penyesuaian (AJE) pada PT Nusantara Utama Distribusi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
