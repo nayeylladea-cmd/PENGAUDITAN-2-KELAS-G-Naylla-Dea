@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="haven">
+  <title>Diorama Arsitektur Sistem Sampling Audit (Arens Ch. 17)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Haven + Educational Mechanism Profile tokens */
+      --background: #f7f7f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #e3ebe2;
+      --surface-container-high: #e8ecea;
+      --surface-muted: #f4f4f5;
+
+      /* Ink */
+      --on-surface: #18181b;
+      --on-surface-variant: #5c6468;
+
+      /* Rules */
+      --outline: #c9d0cc;
+      --outline-variant: #e4e4e7;
+
+      /* Accents */
+      --primary: #3c5a6e;
+      --on-primary: #ffffff;
+      --primary-container: #e2e9ee;
+      --on-primary-container: #2a4152;
+      --secondary: #4f6b53;
+      --tertiary: #5f7c63;
+      --error: #b43c32;
+      --error-container: #fdeceb;
+      --on-error-container: #7c231c;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #2d6a4f;
+      --positive-container: #e6f2ec;
+      --warning: #a16207;
+      --warning-container: #fef6e6;
+      --focus: #2563eb;
+
+      /* Data / Zone series */
+      --data-1: #0e7490; /* Zona 1: Perencanaan */
+      --data-2: #4338ca; /* Zona 2: Mesin & Eksekusi */
+      --data-3: #2d6a4f; /* Zona 3: Gerbang Evaluasi */
+      --data-4: #b43c32; /* Zona 4: Remedial Loopback */
+      --data-context: #c3cac6;
+
+      /* Fonts */
+      --font-headline: 'Outfit', sans-serif;
+      --font-body: 'Hanken Grotesk', sans-serif;
+      --font-label: 'Outfit', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Type Scale */
+      --display-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --headline-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --subhead-size: 0.9375rem;
+      --body-size: 0.9375rem;
+      --label-size: 0.75rem;
+
+      /* Spacing Scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+
+      /* Shape & Hairline */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.625rem;
+      --rounded-xl: 0.875rem;
+      --rounded-full: 9999px;
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-control: 1px solid var(--outline);
+      --elevation: none;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Main Educational Mechanism Viewer Grid */
+    .viewer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 416px;
+      height: 100dvh;
+      width: 100%;
+      background: var(--background);
+    }
+
+    .viewer * {
+      min-width: 0;
+    }
+
+    /* 3D Stage Wrap */
+    .stage-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-height: 460px;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    /* Top-left Stage Identity Pill */
+    .stage-header {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stage-title-card {
+      pointer-events: auto;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      max-width: 440px;
+    }
+
+    .stage-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--secondary);
+      margin: 0 0 2px 0;
+    }
+
+    .stage-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .stage-title strong {
+      font-weight: 600;
+    }
+
+    /* Scenario Status Pill Top-Right of Stage */
+    .stage-status-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-full);
+      padding: 6px 14px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    .status-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: var(--rounded-full);
+      background: var(--positive);
+      flex-shrink: 0;
+    }
+    .stage-status-pill.is-reject .status-indicator {
+      background: var(--error);
+    }
+    .stage-status-pill.is-reject {
+      border-color: var(--error);
+      color: var(--on-error-container);
+      background: var(--error-container);
+    }
+    .stage-status-pill.is-accept {
+      border-color: var(--positive);
+      color: var(--positive);
+      background: var(--positive-container);
+    }
+
+    /* Live 3D Anchored Callout Labels Layer */
+    .callout-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .zone-callout {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: var(--surface-container-low);
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      padding: 4px 9px;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .zone-callout:hover {
+      border-color: var(--primary);
+    }
+    .zone-callout.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      z-index: 6;
+    }
+    .zone-callout.is-remedial-active {
+      border-color: var(--error);
+      color: var(--on-error-container);
+      background: var(--error-container);
+    }
+    .zone-callout.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Bottom Stage Controls & Scrubber */
+    .stage-footer {
+      position: absolute;
+      bottom: var(--space-md);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stage-toolbar {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: 4px;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .tool-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .tool-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    .gesture-hint {
+      pointer-events: none;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 6px 10px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Zone Legend Chips */
+    .zone-legend {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: 5px 10px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
+      cursor: pointer;
+      border-radius: var(--rounded);
+    }
+    .legend-item:hover {
+      background: var(--surface-muted);
+      color: var(--on-surface);
+    }
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Right Educational Panel */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow-y: auto;
+      background: var(--surface-container-low);
+      border-left: var(--hairline);
+      padding: var(--space-md) var(--space-lg);
+      gap: var(--space-md);
+    }
+
+    .panel-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .panel-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .panel-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+
+    .panel-lede {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Scenario Switcher (Segmented) */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 4px;
+      background: var(--surface-muted);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: 4px;
+    }
+
+    .seg-btn {
+      min-height: 40px;
+      padding: 6px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      color: var(--on-surface);
+    }
+    .seg-btn[aria-pressed="true"].is-accept {
+      background: var(--surface-container-low);
+      color: var(--positive);
+      border-color: var(--outline);
+    }
+    .seg-btn[aria-pressed="true"].is-reject {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-color: var(--error);
+    }
+
+    /* Navigation Tabs inside Panel */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      background: var(--surface-muted);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: 4px;
+    }
+
+    .tab-btn {
+      min-height: 36px;
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+
+    /* Step Selector Grid (1-14 + R1-R4) */
+    .step-nav-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .step-select {
+      flex: 1;
+      min-height: 40px;
+      padding: 0 32px 0 12px;
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .nav-icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+    .nav-icon-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .step-pills {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .step-pill {
+      min-height: 32px;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .step-pill:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .step-pill.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .step-pill.is-remedial {
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .step-pill.is-remedial.is-active {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    .remedial-pills {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    /* Technical Step Readout Card */
+    .readout-card {
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .readout-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .zone-badge.z-remedial {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+    .zone-badge.z-gate {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+
+    .readout-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .readout-desc {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      line-height: 1.55;
+    }
+
+    .io-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--hairline);
+    }
+
+    .io-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .io-k {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+    }
+    .io-v {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .formula-box {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+    }
+
+    /* Interactive Calculator Tab */
+    .method-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      background: var(--surface-muted);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: 4px;
+    }
+
+    .method-btn {
+      min-height: 36px;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .method-btn[aria-pressed="true"] {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      border-color: var(--outline);
+    }
+
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .param-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .param-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .param-head label {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .param-inputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 104px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="number"], .param-select {
+      width: 100%;
+      min-height: 36px;
+      padding: 4px 8px;
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      text-align: right;
+    }
+    .param-select {
+      text-align: left;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .metric-tile {
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+    }
+
+    .metric-label {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .gate-banner {
+      border: 1px solid var(--positive);
+      background: var(--positive-container);
+      color: var(--positive);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .gate-banner.is-reject {
+      border-color: var(--error);
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    .remedial-action-list {
+      margin: 4px 0 0 0;
+      padding-left: 18px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    /* Reference Disclosure */
+    .disclosure {
+      border-top: var(--hairline);
+      padding-top: var(--space-sm);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .disclosure summary {
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-weight: 500;
+      color: var(--on-surface);
+      padding: 4px 0;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: var(--space-sm);
+      font-size: 0.75rem;
+    }
+    .matrix-table th, .matrix-table td {
+      text-align: left;
+      padding: 6px 4px;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+    }
+    .matrix-table th {
+      font-family: var(--font-label);
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .source-credit {
+      margin-top: var(--space-sm);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .viewer {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 52dvh auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+      .stage-wrap {
+        min-height: 360px;
+        height: 52dvh;
+      }
+      .panel {
+        height: auto;
+        border-left: 0;
+        border-top: var(--hairline);
+        padding: var(--space-md);
+      }
+      .gesture-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .stage-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-xs);
+      }
+      .stage-title-card {
+        max-width: 100%;
+        padding: 6px 10px;
+      }
+      .zone-legend {
+        display: none;
+      }
+      .step-pills {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+      .metrics-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .tool-btn {
+        min-height: 44px;
+        min-width: 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="viewer">
+    <section class="stage-wrap" aria-label="Kanvas Diorama 3D Arsitektur Sampling Audit">
+      <canvas id="stage" tabindex="0" aria-label="Diorama 3D isometrik arsitektur audit sampling; seret untuk memutar, gulir untuk zoom, klik modul untuk inspeksi"></canvas>
+
+      <div class="callout-layer" id="calloutLayer" aria-hidden="true"></div>
+
+      <header class="stage-header">
+        <div class="stage-title-card">
+          <p class="stage-kicker">Arens et al. Edisi ke-18 · Chapter 17 · Model Process with Loops</p>
+          <h1 class="stage-title">Arsitektur <strong>Audit Sampling</strong> Pengujian Rinci Saldo</h1>
+        </div>
+        <div class="stage-status-pill is-accept" id="stageStatusPill" aria-live="polite">
+          <span class="status-indicator" aria-hidden="true"></span>
+          <span id="stageStatusText">Skenario 1 · Saldo Diterima (UMB &le; TM)</span>
+        </div>
+      </header>
+
+      <div class="stage-footer">
+        <div class="stage-toolbar" role="toolbar" aria-label="Kontrol tampilan diorama 3D">
+          <button type="button" class="tool-btn" id="btnPlayFlow" aria-pressed="true" onclick="toggleFlowAnimation()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            <span id="btnPlayText">Jeda Aliran</span>
+          </button>
+          <button type="button" class="tool-btn" id="btnResetView" onclick="resetCameraHero()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Reset (R)</span>
+          </button>
+          <button type="button" class="tool-btn" id="btnInside" aria-pressed="false" onclick="toggleInsideMode()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M3 9h6"/></svg>
+            <span>Lihat Dalam</span>
+          </button>
+          <button type="button" class="tool-btn" id="btnLabels" aria-pressed="true" onclick="toggleLabels()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Label</span>
+          </button>
+        </div>
+
+        <div class="zone-legend" aria-label="Navigasi cepat zona">
+          <button type="button" class="legend-item" onclick="focusZone(1)"><span class="legend-dot" style="background: var(--data-1);"></span>Z1 Perencanaan</button>
+          <button type="button" class="legend-item" onclick="focusZone(2)"><span class="legend-dot" style="background: var(--data-2);"></span>Z2 Mesin &amp; Uji</button>
+          <button type="button" class="legend-item" onclick="focusZone(3)"><span class="legend-dot" style="background: var(--data-3);"></span>Z3 Gerbang</button>
+          <button type="button" class="legend-item" onclick="focusZone(4)"><span class="legend-dot" style="background: var(--data-4);"></span>Z4 Remedial</button>
+        </div>
+
+        <div class="gesture-hint">Seret: Putar &middot; Shift+Seret/Klik Kanan: Geser &middot; Gulir: Zoom &middot; Klik Modul 3D</div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Panel Edukasi dan Komputasi Sampling Audit">
+      <div class="panel-head">
+        <div class="panel-head-top">
+          <span class="panel-tag">Inspeksi Mekanisme TDB</span>
+          <span class="field-label" id="progressSummary">Langkah 1 / 14</span>
+        </div>
+        <p class="panel-lede">Pilih skenario keputusan, telusuri 14 langkah Chapter 17, atau simulasikan rumus untuk melihat respons gerbang 3D.</p>
+      </div>
+
+      <!-- Switch Skenario Dinamis -->
+      <div class="field-group">
+        <span class="field-label">Skenario Simulasi Gerbang Integritas</span>
+        <div class="segmented" role="group" aria-label="Switch skenario simulasi">
+          <button type="button" class="seg-btn is-accept" id="btnScenarioAccept" aria-pressed="true" onclick="setScenario('accept')">
+            Skenario 1: Saldo Diterima<br><small>(|UMB| &le; TM)</small>
+          </button>
+          <button type="button" class="seg-btn is-reject" id="btnScenarioReject" aria-pressed="false" onclick="setScenario('reject')">
+            Skenario 2: Terpicu Remedial<br><small>(UMB &gt; TM · Loop R1–R4)</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel Mode Tabs -->
+      <div class="tabs" role="tablist" aria-label="Mode panel inspeksi">
+        <button type="button" class="tab-btn" id="tabSteps" role="tab" aria-selected="true" aria-controls="panelSteps" onclick="switchPanelTab('steps')">Alur 14 Langkah</button>
+        <button type="button" class="tab-btn" id="tabCalc" role="tab" aria-selected="false" aria-controls="panelCalc" onclick="switchPanelTab('calc')">Kalkulator &amp; Rumus</button>
+      </div>
+
+      <!-- TAB 1: Alur 14 Langkah & Inspeksi Modul -->
+      <section id="panelSteps" role="tabpanel" aria-labelledby="tabSteps" class="field-group" style="gap: var(--space-md);">
+        <div class="field-group">
+          <label class="field-label" for="stepSelect">
+            <span>Pilih Langkah / Modul Audit (1–14 &amp; Remedial)</span>
+            <button type="button" class="legend-item" style="color: var(--primary);" onclick="clearModuleHighlight()">Semua Normal</button>
+          </label>
+          <div class="step-nav-row">
+            <button type="button" class="nav-icon-btn" id="btnPrevStep" aria-label="Langkah sebelumnya" onclick="stepNavigate(-1)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <select id="stepSelect" class="step-select" onchange="selectStepById(this.value)"></select>
+            <button type="button" class="nav-icon-btn" id="btnNextStep" aria-label="Langkah berikutnya" onclick="stepNavigate(1)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Navigasi Cepat 14 Langkah (Chapter 17)</span>
+          <div class="step-pills" id="stepPillsGrid" role="group" aria-label="Langkah 1 sampai 14"></div>
+          <span class="field-label" style="margin-top: 4px;">Sirkuit Remedial Loopback (Zona 4 · Aktif saat UMB &gt; TM)</span>
+          <div class="remedial-pills" id="remedialPillsGrid" role="group" aria-label="Tindakan Remedial R1 sampai R4"></div>
+        </div>
+
+        <!-- Technical Inspection Card -->
+        <article class="readout-card" id="stepReadoutCard" aria-live="polite">
+          <div class="readout-meta">
+            <span class="zone-badge" id="readoutZoneBadge">Zona 1 · Perencanaan</span>
+            <span class="field-label" id="readoutCode" style="font-family: var(--font-mono);">N1 · Langkah 1</span>
+          </div>
+          <h2 class="readout-title" id="readoutTitle">Memuat…</h2>
+          <p class="readout-desc" id="readoutDesc"></p>
+          <div class="formula-box" id="readoutFormula"></div>
+          <div class="io-grid">
+            <div class="io-cell">
+              <span class="io-k">Masukan (Input)</span>
+              <span class="io-v" id="readoutInput"></span>
+            </div>
+            <div class="io-cell">
+              <span class="io-k">Keluaran (Output)</span>
+              <span class="io-v" id="readoutOutput"></span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 2: Kalkulator & Rumus Interaktif -->
+      <section id="panelCalc" role="tabpanel" aria-labelledby="tabCalc" hidden class="field-group" style="gap: var(--space-md);">
+        <div class="field-group">
+          <span class="field-label">Pilih Mesin Metodologi Sampling (Zona 2)</span>
+          <div class="method-tabs" role="group" aria-label="Metodologi sampling">
+            <button type="button" class="method-btn" id="btnMethodNonstat" aria-pressed="true" onclick="setSamplingMethod('nonstat')">Nonstatistik</button>
+            <button type="button" class="method-btn" id="btnMethodMus" aria-pressed="false" onclick="setSamplingMethod('mus')">MUS / PPS</button>
+            <button type="button" class="method-btn" id="btnMethodVar" aria-pressed="false" onclick="setSamplingMethod('variables')">Variables</button>
+          </div>
+        </div>
+
+        <div class="formula-box" id="calcFormulaBox"></div>
+
+        <div class="param-list">
+          <div class="param-row">
+            <div class="param-head">
+              <label for="sliderBV">Nilai Buku Populasi (BV, USD)</label>
+            </div>
+            <div class="param-inputs">
+              <input type="range" id="sliderBV" min="50000" max="2000000" step="5000" value="207295" oninput="syncBVFromSlider(this.value)">
+              <input type="number" id="inputBV" min="10000" max="10000000" step="500" value="207295" oninput="syncBVFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="param-row">
+            <div class="param-head">
+              <label for="sliderTM">Tolerable Misstatement (TM, USD)</label>
+            </div>
+            <div class="param-inputs">
+              <input type="range" id="sliderTM" min="5000" max="150000" step="1000" value="15000" oninput="syncTMFromSlider(this.value)">
+              <input type="number" id="inputTM" min="1000" max="500000" step="500" value="15000" oninput="syncTMFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="param-row">
+            <div class="param-head">
+              <label for="selectARIA">Risiko ARIA &amp; Faktor Keyakinan (CF)</label>
+            </div>
+            <select id="selectARIA" class="param-select" onchange="updateCalculations()">
+              <option value="5">ARIA 5% · Confidence Factor = 3,00 (Z_A = 1,96)</option>
+              <option value="14" selected>ARIA 14% · Confidence Factor = 2,00 (Z_A = 1,48)</option>
+              <option value="37">ARIA 37% · Confidence Factor = 1,00 (Z_A = 0,90)</option>
+            </select>
+          </div>
+
+          <div class="param-row">
+            <div class="param-head">
+              <label for="sliderEstar">Estimasi / Temuan Salah Saji Populasi (USD)</label>
+            </div>
+            <div class="param-inputs">
+              <input type="range" id="sliderEstar" min="0" max="100000" step="250" value="6589" oninput="syncEFromSlider(this.value)">
+              <input type="number" id="inputEstar" min="0" max="500000" step="100" value="6589" oninput="syncEFromNumber(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <div class="metric-label">Ukuran Sampel Awal (n)</div>
+            <div class="metric-val" id="metricSampleN">28 unit</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label" id="metricSecondLabel">Interval / Presisi</div>
+            <div class="metric-val" id="metricSecondVal">$7.403</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">Estimasi / UMB Total</div>
+            <div class="metric-val" id="metricUMB">$11.450</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">Margin terhadap TM</div>
+            <div class="metric-val" id="metricMargin">+$3.550</div>
+          </div>
+        </div>
+
+        <div class="gate-banner" id="calcGateBanner">
+          <strong id="calcGateTitle">Gerbang N12: Populasi Diterima (Wajar)</strong>
+          <span id="calcGateDesc">Total batas atas salah saji berada di bawah Tolerable Misstatement. Bukti saldo cukup untuk lanjut ke Phase IV.</span>
+        </div>
+      </section>
+
+      <!-- Reference Comparison & Source Attribution -->
+      <details class="disclosure">
+        <summary>
+          <span>Matriks Perbandingan 3 Mesin &amp; Studi Kasus Tabel 17-1</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Dimensi</th>
+              <th>Nonstatistik</th>
+              <th>MUS / PPS</th>
+              <th>Variables</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Unit Sampling</td>
+              <td>Unit fisik (akun/faktur)</td>
+              <td>Setiap $1 moneter</td>
+              <td>Unit fisik</td>
+            </tr>
+            <tr>
+              <td>Stratifikasi</td>
+              <td>Manual (3 strata)</td>
+              <td>Otomatis PPS (&gt; Interval)</td>
+              <td>Stratified Random</td>
+            </tr>
+            <tr>
+              <td>Ideal Untuk</td>
+              <td>Populasi kecil / heterogen</td>
+              <td>Salah saji nihil/sedikit (Over)</td>
+              <td>Frekuensi salah saji tinggi</td>
+            </tr>
+            <tr>
+              <td>Evaluasi Hasil</td>
+              <td>Point est. + judgment</td>
+              <td>Basic Prec. + Tainting &rarr; UMB</td>
+              <td>Diff/Ratio/MPU &plusmn; Presisi</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="source-credit">
+          Referensi kasus Table 17-1: 40 akun piutang ($207.295), Stratum 1 (&gt;$15.000: 3 akun diaudit 100%, salah saji -$2.740), Stratum 2 ($1.572 proyeksi), Stratum 3 ($7.757 proyeksi) &rarr; Point Estimate $6.589 &le; TM $15.000.<br>
+          Sumber: Arens, Elder, Beasley &amp; Hogan — <em>Auditing and Assurance Services</em> Edisi ke-18 (2023), Chapter 17; AICPA AU-C 530; PCAOB AS 2315.
+        </p>
+      </details>
+
+      <p class="sr-only" role="status" aria-live="polite" id="srAnnouncer"></p>
+    </aside>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. DOMAIN DATA: 14 LANGKAH CHAPTER 17 + 4 REMEDIAL LOOPS (INDONESIAN)
+    // =========================================================================
+    const AUDIT_STEPS = [
+      {
+        id: 'step-1',
+        num: 1,
+        code: 'N1 · Langkah 1',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Menyatakan Tujuan Pengujian Audit (TDB)`,
+        desc: `Menetapkan sasaran utama Tests of Details of Balances (TDB): memverifikasi apakah saldo moneter akun (misalnya Piutang Usaha senilai $207.295 pada Table 17-1) disajikan secara wajar sesuai standar akuntansi dan bebas salah saji material—berbeda dengan TOC/STOT (Chapter 15) yang mengukur tingkat deviasi pengendalian.`,
+        formula: `\\text{Fokus TDB} = \\text{Kewajaran Saldo Moneter (USD / Rp)}`,
+        input: `Saldo buku besar & asersi kewajaran akun neraca`,
+        output: `Mandat pengujian rincian saldo moneter`,
+        moduleId: 'mod_n1'
+      },
+      {
+        id: 'step-2',
+        num: 2,
+        code: 'N2 · Langkah 2',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Menentukan Kelayakan Audit Sampling`,
+        desc: `Mengevaluasi apakah teknik sampling tepat diterapkan. Item individual bernilai material di atas Tolerable Misstatement (Stratum 1 > $15.000) atau berisiko inheren ekstrem dipisahkan untuk diuji 100% dan dikeluarkan dari populasi sampling. Prosedur analitis murni tidak memakai sampling.`,
+        formula: `\\text{Jika Nilai Akun} > \\text{TM} \\implies \\text{Uji 100\\% (Non-Sampling)}`,
+        input: `Daftar saldo akun & ambang batas TM`,
+        output: `Pemisahan item kunci (100%) vs populasi sampling`,
+        moduleId: 'mod_n4'
+      },
+      {
+        id: 'step-3',
+        num: 3,
+        code: 'N3 · Langkah 3',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Mendefinisikan Salah Saji Moneter`,
+        desc: `Menetapkan kondisi salah saji sebagai perbedaan nilai moneter antara catatan pembukuan klien dan bukti audit yang sah. Perbedaan waktu pencatatan (timing differences) yang sah, misalnya pembayaran dalam perjalanan saat akhir tahun, harus dipisahkan dari salah saji riil.`,
+        formula: `\\text{Salah Saji} = \\text{Nilai Buku Klien} - \\text{Nilai Teraudit Sah}`,
+        input: `Catatan klien vs bukti konfirmasi / penerimaan kas`,
+        output: `Kriteria identifikasi salah saji moneter riil`,
+        moduleId: 'mod_n2'
+      },
+      {
+        id: 'step-4',
+        num: 4,
+        code: 'N4 · Langkah 4',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Mendefinisikan Populasi, Tie-In & Stratifikasi`,
+        desc: `Memastikan keseluruhan populasi (Aged Trial Balance: 40 akun = $207.295) telah cocok (tie-in) dengan buku besar. Melalui stratifikasi, populasi dibagi ke dalam sub-populasi (Stratum 1 > $15.000, Stratum 2 $5.000–$15.000, Stratum 3 < $5.000) untuk menekan variabilitas deviasi.`,
+        formula: `\\text{Total Populasi} = \\sum \\text{Strata} = \\$207.295 \\ (40 \\text{ Akun})`,
+        input: `Aged Trial Balance & saldo kontrol buku besar`,
+        output: `Populasi terverifikasi & terstratifikasi (3 Strata)`,
+        moduleId: 'mod_n3'
+      },
+      {
+        id: 'step-5',
+        num: 5,
+        code: 'N5 · Langkah 5',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Menetapkan Unit Sampling`,
+        desc: `Memilih satuan unit fisik yang ditarik sebagai sampel. Pada Nonstatistical Sampling dan Variables Sampling, unit sampling berupa akun pelanggan, nomor faktur, atau kartu persediaan. Sebaliknya, pada Monetary Unit Sampling (MUS), unit sampling adalah setiap $1 dolar individual dalam saldo tercatat.`,
+        formula: `\\text{Unit} = \\begin{cases} \\text{Akun Fisik} & \\text{(Nonstat / Variables)} \\\\ \\$1\\text{ Moneter} & \\text{(MUS / PPS)} \\end{cases}`,
+        input: `Struktur populasi & tujuan kelengkapan/eksistensi`,
+        output: `Definisi unit sampling fisik atau moneter`,
+        moduleId: 'mod_n4'
+      },
+      {
+        id: 'step-6',
+        num: 6,
+        code: 'N6 · Langkah 6',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Menentukan Tolerable Misstatement (TM)`,
+        desc: `Mengalokasikan materialitas pelaksanaan (performance materiality) ke saldo akun piutang tertentu (contoh Table 17-1: TM = $15.000). Nilai TM berbanding terbalik dengan ukuran sampel: semakin kecil TM yang diizinkan auditor, semakin besar ukuran sampel yang wajib diuji.`,
+        formula: `n \\propto \\frac{1}{\\text{TM}} \\quad (\\text{Contoh Referensi: TM} = \\$15.000)`,
+        input: `Materialitas perencanaan & alokasi akun`,
+        output: `Ambang batas toleransi moneter TM`,
+        moduleId: 'mod_n5'
+      },
+      {
+        id: 'step-7',
+        num: 7,
+        code: 'N7 · Langkah 7',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Kalibrasi ARIA & ARIR (Audit Risk Model)`,
+        desc: `Menetapkan Acceptable Risk of Incorrect Acceptance (ARIA) melalui Audit Risk Model: PDR = AAR / (IR × CR). Jika pengendalian intern efektif (CR rendah berdasarkan TOC), ARIA boleh dinaikkan sehingga sampel TDB lebih hemat. ARIR dikalibrasi pada Variables Sampling untuk efisiensi audit.`,
+        formula: `\\text{PDR} = \\frac{\\text{AAR}}{\\text{IR} \\times \\text{CR}} \\implies \\text{Kalibrasi ARIA \\& ARIR}`,
+        input: `AAR, Inherent Risk (IR), Control Risk (CR), hasil TOC`,
+        output: `Confidence Factor (CF) & skor Z (Z_A, Z_R)`,
+        moduleId: 'mod_n5'
+      },
+      {
+        id: 'step-8',
+        num: 8,
+        code: 'N8 · Langkah 8',
+        zone: 1,
+        zoneLabel: 'Zona 1 · Perencanaan & Risiko',
+        title: `Estimasi Salah Saji dalam Populasi (E*)`,
+        desc: `Memproyeksikan ekspektasi awal salah saji (E* atau EPER) yang diperkirakan berada di populasi berdasarkan riwayat audit tahun lalu, pemahaman risiko inheren, dan hasil uji pengendalian/transaksi interim. Kenaikan E* otomatis memperbesar ukuran sampel awal.`,
+        formula: `E^* \\uparrow \\implies \\text{Margin } (\\text{TM} - E^*) \\downarrow \\implies n \\uparrow`,
+        input: `Temuan audit historis & hasil uji interim`,
+        output: `Parameter estimasi E* (atau EPER)`,
+        moduleId: 'mod_n6'
+      },
+      {
+        id: 'step-9',
+        num: 9,
+        code: 'N9 · Langkah 9',
+        zone: 2,
+        zoneLabel: 'Zona 2 · Mesin Komputasi',
+        title: `Menentukan Ukuran Sampel Awal (Sizing Engine)`,
+        desc: `Menghitung ukuran sampel (n) menggunakan salah satu dari tiga mesin metodologi: Formula AICPA Nonstatistik, MUS berbasis probabilitas proporsional ukuran (PPS) dengan interval I = BV/n, atau Variables Sampling (Difference/Ratio/MPU) berbasis distribusi normal dan standar deviasi estimasi SD*.`,
+        formula: `n_{\\text{Nonstat}} = \\frac{\\text{BV} \\times \\text{CF}}{\\text{TM}}, \\quad n_{\\text{Var}} = \\left[\\frac{SD^* (Z_A + Z_R) N}{\\text{TM} - E^*}\\right]^2`,
+        input: `BV populasi, TM, ARIA (CF / Z), E*, SD*`,
+        output: `Ukuran sampel n & interval sampling I (PPS)`,
+        moduleId: 'mod_e2'
+      },
+      {
+        id: 'step-10',
+        num: 10,
+        code: 'N10 · Langkah 10',
+        zone: 2,
+        zoneLabel: 'Zona 2 · Eksekusi Seleksi',
+        title: `Memilih Sampel Lapangan`,
+        desc: `Menarik item sampel aktual dari populasi residual (di luar Stratum 1 yang sudah diaudit 100%). Menggunakan metode probabilistik (acak sederhana, sistematis, atau PPS sistematis pada MUS di mana setiap akun di atas interval I otomatis terpilih 100%) atau nonprobabilistik (haphazard terstruktur).`,
+        formula: `\\text{Item Terpilih MUS: Nilai Buku} \\ge I = \\frac{\\text{BV}}{n}`,
+        input: `Ukuran sampel n & kerangka populasi strata`,
+        output: `Daftar akun / unit dolar sampel untuk diuji`,
+        moduleId: 'mod_f1'
+      },
+      {
+        id: 'step-11',
+        num: 11,
+        code: 'N11 · Langkah 11',
+        zone: 2,
+        zoneLabel: 'Zona 2 · Pengujian Lapangan',
+        title: `Melaksanakan Prosedur Audit Lapangan`,
+        desc: `Mengirimkan surat konfirmasi saldo piutang (konfirmasi positif maupun negatif) langsung kepada debitur. Jika tidak ada respons atas konfirmasi positif, auditor menjalankan prosedur alternatif: memeriksa bukti penerimaan kas sesudah tanggal neraca serta dokumen pengiriman barang.`,
+        formula: `\\text{Tainting} = \\frac{\\text{Nilai Buku} - \\text{Nilai Audit}}{\\text{Nilai Buku}}`,
+        input: `Sampel terpilih & daftar kontak pelanggan`,
+        output: `Factual misstatements & persentase tainting`,
+        moduleId: 'mod_f2'
+      },
+      {
+        id: 'step-12',
+        num: 12,
+        code: 'N12 · Langkah 12',
+        zone: 3,
+        zoneLabel: 'Zona 3 · Proyeksi & Presisi',
+        title: `Generalisasi Hasil & Proyeksi Statistik`,
+        desc: `Memproyeksikan salah saji sampel ke seluruh populasi. Pada Nonstatistik dihitung point estimate per stratum (contoh Table 17-1: -$2.740 + $1.572 + $7.757 = $6.589). Pada MUS dihitung Upper Misstatement Bound (UMB) = Basic Precision + Projected Misstatement + Incremental Allowance.`,
+        formula: `\\text{UMB} = \\text{Basic Precision} + \\text{Projected} + \\text{Incremental Allow.}`,
+        input: `Selisih audit per stratum & interval sampling I`,
+        output: `Point Estimate & Upper Misstatement Bound (UMB)`,
+        moduleId: 'mod_g1'
+      },
+      {
+        id: 'step-13',
+        num: 13,
+        code: 'N13 · Langkah 13',
+        zone: 3,
+        zoneLabel: 'Zona 3 · Analisis Kualitatif',
+        title: `Menganalisis Sifat & Pola Salah Saji`,
+        desc: `Mengevaluasi akar penyebab setiap salah saji faktual: apakah kesalahan klerikal tak disengaja, salah tafsir standar akuntansi, indikasi kecurangan (fraud), atau kelemahan sistemik pengendalian internal. Temuan pola sistemik dapat memicu revisi ke atas Control Risk (CR).`,
+        formula: `\\text{Evaluasi Kualitatif} \\implies \\text{Cek Dampak terhadap IR \\& CR}`,
+        input: `Daftar deviasi faktual & bukti pendukung`,
+        output: `Klasifikasi error/fraud & implikasi kontrol`,
+        moduleId: 'mod_g2'
+      },
+      {
+        id: 'step-14',
+        num: 14,
+        code: 'N14 · Langkah 14',
+        zone: 3,
+        zoneLabel: 'Zona 3 · Gerbang Integritas',
+        title: `Memutuskan Keberterimaan Populasi`,
+        desc: `Gerbang keputusan akhir membandingkan |UMB| (atau Point Estimate + Allowance) terhadap Tolerable Misstatement (TM). Jika UMB <= TM (Skenario 1), saldo akun diterima wajar material. Jika UMB > TM (Skenario 2), populasi ditolak dan memicu Sirkuit Umpan Balik Remedial R1–R4.`,
+        formula: `|\\text{UMB}| \\le \\text{TM} \\implies \\text{TERIMA} \\quad | \\quad \\text{UMB} > \\text{TM} \\implies \\text{LOOP R1–R4}`,
+        input: `UMB terhitung & batas Tolerable Misstatement (TM)`,
+        output: `Keputusan Terima Saldo atau Disposisi Remedial`,
+        moduleId: 'mod_g3'
+      }
+    ];
+
+    const REMEDIAL_LOOPS = [
+      {
+        id: 'rem-1',
+        num: 15,
+        code: 'R1 · Loop A',
+        zone: 4,
+        zoneLabel: 'Zona 4 · Sirkuit Remedial',
+        title: `R1: Perluas Ukuran Sampel (n ke n')`,
+        desc: `Dipilih jika auditor meyakini salah saji sampel terjadi akibat variasi kebetulan dan sampling risk masih terlalu lebar. Penambahan sampel (n -> n') mengecilkan cadangan risiko sampling (allowance/basic precision), meski menambah biaya dan jam kerja konfirmasi lapangan.`,
+        formula: `n' > n \\implies \\text{Basic Precision} \\downarrow \\implies \\text{Evaluasi Ulang UMB}`,
+        input: `UMB > TM akibat sampling allowance tinggi`,
+        output: `Sinyal loopback ke Mesin Sizing Zona 2`,
+        moduleId: 'mod_r1'
+      },
+      {
+        id: 'rem-2',
+        num: 16,
+        code: 'R2 · Loop B',
+        zone: 4,
+        zoneLabel: 'Zona 4 · Sirkuit Remedial',
+        title: `R2: Lakukan Prosedur Substantif Spesifik`,
+        desc: `Mengisolasi area bermasalah untuk pengujian terarah tanpa bergantung pada perluasan sampel menyeluruh. Misalnya menguji 100% penerimaan kas setelah tanggal neraca khusus untuk akun pelanggan yang berumur lebih dari 90 hari.`,
+        formula: `\\text{Isolasi Segmen Bermasalah} \\implies \\text{Uji Substantif 100\\% Segmen}`,
+        input: `Konsentrasi salah saji pada kelompok akun tertentu`,
+        output: `Loopback ke Stasiun Uji Lapangan Zona 2`,
+        moduleId: 'mod_r2'
+      },
+      {
+        id: 'rem-3',
+        num: 17,
+        code: 'R3 · Loop C',
+        zone: 4,
+        zoneLabel: 'Zona 4 · Sirkuit Remedial',
+        title: `R3: Usulkan Jurnal Koreksi Klien`,
+        desc: `Meminta manajemen menelusuri 100% sub-populasi bermasalah dan membukukan jurnal penyesuaian (adjusting journal entry) pada buku besar dan pembantu. Jika sisa salah saji tak terkoreksi turun di bawah TM, saldo dapat diterima wajar.`,
+        formula: `\\text{UMB}_{\\text{setelah koreksi}} = \\text{UMB} - \\text{Koreksi Klien} \\le \\text{TM}`,
+        input: `Hasil investigasi klien & draf jurnal penyesuaian`,
+        output: `Loopback evaluasi ulang ke Gerbang Zona 3`,
+        moduleId: 'mod_r3'
+      },
+      {
+        id: 'rem-4',
+        num: 18,
+        code: 'R4 · Eskalasi',
+        zone: 4,
+        zoneLabel: 'Zona 4 · Eskalasi Opini',
+        title: `R4: Modifikasi Opini Laporan Audit`,
+        desc: `Jika manajemen menolak menyelidiki dan menolak membukukan jurnal koreksi yang diminta padahal estimasi salah saji melampaui materialitas, auditor wajib menolak opini wajar tanpa pengecualian dan menerbitkan Opini Wajar Dengan Pengecualian (Qualified) atau Tidak Wajar (Adverse).`,
+        formula: `\\text{Penolakan Koreksi Material} \\implies \\text{Opini Qualified / Adverse}`,
+        input: `Saldo tetap > TM & penolakan koreksi manajemen`,
+        output: `Laporan Auditor Independen Termodifikasi`,
+        moduleId: 'mod_r4'
+      }
+    ];
+
+    const ALL_ITEMS = [...AUDIT_STEPS, ...REMEDIAL_LOOPS];
+
+    const METHOD_INFO = {
+      nonstat: {
+        name: `AICPA Nonstatistical Sampling`,
+        formula: `n = \\frac{\\text{Nilai Buku Populasi (BV)} \\times \\text{Confidence Factor (CF)}}{\\text{Tolerable Misstatement (TM)}}`,
+        moduleId: 'mod_e1'
+      },
+      mus: {
+        name: `Monetary Unit Sampling (MUS / PPS)`,
+        formula: `n = \\frac{\\text{Confidence Factor}}{\\text{TM} / \\text{BV}}, \\quad I = \\frac{\\text{BV}}{n}`,
+        moduleId: 'mod_e2'
+      },
+      variables: {
+        name: `Variables Sampling (Difference Estimation)`,
+        formula: `n = \\left[\\frac{SD^* \\times (Z_A + Z_R) \\times N}{\\text{TM} - E^*}\\right]^2`,
+        moduleId: 'mod_e3'
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const appState = {
+      scenario: 'accept',       // 'accept' | 'reject'
+      activeTab: 'steps',       // 'steps' | 'calc'
+      selectedId: 'step-1',     // active step/loop ID
+      samplingMethod: 'nonstat',
+      flowRunning: true,
+      insideMode: false,
+      showLabels: true,
+      params: {
+        bv: 207295,
+        tm: 15000,
+        aria: 14,
+        estar: 6589
+      }
+    };
+
+    // =========================================================================
+    // 3. THREE.JS STROKED TOON MINIATURE DIORAMA ENGINE
+    // =========================================================================
+    let scene, camera, renderer, raycaster;
+    let toonGradientMap = null;
+    let orbitState = null;
+    let animationFrameId = null;
+    let lastTime = 0;
+    let simClock = 0;
+
+    // Registries for selection, highlight, materials restoration, inside mode, and animated parts
+    const moduleGroups = {};      // moduleId -> { group, zone, itemId, labelText, anchorLocal, focusOffset }
+    const meshToModuleId = new Map();
+    const originalMaterialMap = new Map(); // mesh -> original material(s)
+    const shellMeshes = [];       // meshes that become translucent in Inside mode
+    const animTargets = {
+      wheels: [],
+      pistons: [],
+      gateArm: null,
+      umbBar: null,
+      tmMarker: null,
+      beaconMat: null,
+      r4Tower: null
+    };
+    const flowPackets = [];       // { mesh, curve, speed, phase, type: 'main' | 'accept' | 'remedial' }
+    const calloutElements = {};   // moduleId -> DOM element
+    let activeHighlightEdges = [];
+
+    const PALETTE = {
+      paper: 0xf7f7f5,
+      slabTop: 0xf0efeb,
+      slabSide: 0xd9d7d0,
+      slabRim: 0xbcbab0,
+      plinth: 0xe6e4dd,
+      ink: 0x22262b,
+      z1Base: 0xdbeff3,
+      z1Accent: 0x0e7490,
+      z1Dark: 0x155e75,
+      z2Base: 0xe3e7f7,
+      z2Accent: 0x4338ca,
+      z2Purple: 0x6d28d9,
+      z3Base: 0xdff0e6,
+      z3Accent: 0x2d6a4f,
+      z4Base: 0xf8e5e3,
+      z4Accent: 0xb43c32,
+      amber: 0xd97706,
+      amberSoft: 0xf59e0b,
+      steel: 0x8d99ae,
+      steelLight: 0xcbd5e1,
+      pipeMain: 0x64748b,
+      pipeRemedial: 0xb43c32,
+      highlightWarm: 0xf59e0b,
+      highlightEdge: 0x2563eb
+    };
+
+    function createToonGradient() {
+      const colors = new Uint8Array([
+        115, 115, 115, 255,
+        175, 175, 175, 255,
+        225, 225, 225, 255,
+        255, 255, 255, 255
+      ]);
+      const tex = new THREE.DataTexture(colors, 4, 1, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function makeToonMat(colorHex, opts) {
+      const options = opts || {};
+      return new THREE.MeshToonMaterial({
+        color: colorHex,
+        gradientMap: toonGradientMap,
+        transparent: Boolean(options.transparent),
+        opacity: options.opacity !== undefined ? options.opacity : 1.0,
+        depthWrite: options.depthWrite !== undefined ? options.depthWrite : true
+      });
+    }
+
+    // Add Stroked Toon EdgesGeometry ink contour to any mesh (no wireframe diagonals)
+    function addInkOutline(mesh, thresholdDeg, opacity) {
+      const edgesGeo = new THREE.EdgesGeometry(mesh.geometry, thresholdDeg || 28);
+      const lineMat = new THREE.LineBasicMaterial({
+        color: PALETTE.ink,
+        transparent: true,
+        opacity: opacity !== undefined ? opacity : 0.65
+      });
+      const lines = new THREE.LineSegments(edgesGeo, lineMat);
+      lines.userData.isInkOutline = true;
+      mesh.add(lines);
+      return lines;
+    }
+
+    function createBoxPart(w, h, d, colorHex, opts) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = makeToonMat(colorHex, opts);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (!opts || opts.ink !== false) addInkOutline(mesh, 28, opts && opts.inkOpacity);
+      return mesh;
+    }
+
+    function createCylPart(rt, rb, h, segs, colorHex, opts) {
+      const geo = new THREE.CylinderGeometry(rt, rb, h, segs || 20);
+      const mat = makeToonMat(colorHex, opts);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (!opts || opts.ink !== false) addInkOutline(mesh, 32, opts && opts.inkOpacity);
+      return mesh;
+    }
+
+    // Register module ownership for picking & highlight restoration
+    function registerModule(moduleId, group, zone, itemId, labelText, anchorLocal, focusOffset) {
+      group.userData.moduleId = moduleId;
+      group.traverse((obj) => {
+        if (obj.isMesh && !obj.userData.isInkOutline) {
+          meshToModuleId.set(obj, moduleId);
+          originalMaterialMap.set(obj, obj.material);
+        }
+      });
+      moduleGroups[moduleId] = {
+        group,
+        zone,
+        itemId,
+        labelText,
+        anchorLocal: anchorLocal || new THREE.Vector3(0, 1.8, 0),
+        focusOffset: focusOffset || new THREE.Vector3(6.5, 6.2, 6.5)
+      };
+      scene.add(group);
+    }
+
+    // Build a connecting pipe with circular flange collars at start/end
+    function createPipeSegment(points, radius, colorHex, isRemedial) {
+      const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.14);
+      const tubeGeo = new THREE.TubeGeometry(curve, 36, radius, 12, false);
+      const mat = makeToonMat(colorHex, {
+        transparent: isRemedial,
+        opacity: isRemedial ? 0.35 : 0.92
+      });
+      const tube = new THREE.Mesh(tubeGeo, mat);
+      tube.castShadow = true;
+      tube.receiveShadow = true;
+      tube.userData.isRemedialPipe = Boolean(isRemedial);
+      addInkOutline(tube, 38, 0.35);
+      scene.add(tube);
+
+      // End flange collars
+      [points[0], points[points.length - 1]].forEach((pt, idx) => {
+        const tangent = curve.getTangent(idx === 0 ? 0.02 : 0.98);
+        const collar = createCylPart(radius * 1.45, radius * 1.45, 0.14, 14, PALETTE.steelLight);
+        collar.position.copy(pt);
+        collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+        scene.add(collar);
+      });
+
+      return { curve, mesh: tube };
+    }
+
+    function initScene() {
+      const canvas = document.getElementById('stage');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      toonGradientMap = createToonGradient();
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(PALETTE.paper);
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const width = Math.max(rect.width, 320);
+      const height = Math.max(rect.height, 320);
+
+      camera = new THREE.PerspectiveCamera(35, width / height, 0.5, 160);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      raycaster = new THREE.Raycaster();
+
+      // Studio Three-Point Miniature Lighting
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xd8dcd6, 0.92);
+      scene.add(hemi);
+
+      const dirMain = new THREE.DirectionalLight(0xfffdf8, 1.35);
+      dirMain.position.set(16, 26, 18);
+      dirMain.castShadow = true;
+      dirMain.shadow.mapSize.set(2048, 2048);
+      dirMain.shadow.camera.near = 4;
+      dirMain.shadow.camera.far = 70;
+      const d = 16;
+      dirMain.shadow.camera.left = -d;
+      dirMain.shadow.camera.right = d;
+      dirMain.shadow.camera.top = d;
+      dirMain.shadow.camera.bottom = -d;
+      dirMain.shadow.bias = -0.0006;
+      scene.add(dirMain);
+
+      const dirFill = new THREE.DirectionalLight(0xdbeafe, 0.45);
+      dirFill.position.set(-18, 12, -14);
+      scene.add(dirFill);
+
+      // Build Platform Slab & 4 Zones
+      buildPlatformSlab();
+      buildZone1Modules();
+      buildZone2Modules();
+      buildZone3Modules();
+      buildZone4Modules();
+      buildPipelinesAndPulses();
+      buildCalloutDOM();
+
+      // Custom Self-Contained OrbitControls (Orbit + Pan + Zoom + Keyboard + Tween)
+      orbitState = createCustomOrbit(canvas, camera);
+      resetCameraHero(true);
+
+      // Resize observer for responsive container
+      window.addEventListener('resize', handleResize);
+      handleResize();
+
+      // Apply initial state
+      selectStepById(appState.selectedId, true);
+      setScenario(appState.scenario, true);
+      updateCalculations();
+
+      // Start single animation loop
+      lastTime = performance.now();
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animateLoop(lastTime);
+    }
+
+    function buildPlatformSlab() {
+      const slabGroup = new THREE.Group();
+
+      // Main slab top deck (y = -0.60 .. 0.00)
+      const mainSlab = createBoxPart(23.0, 0.60, 16.0, PALETTE.slabTop, { inkOpacity: 0.5 });
+      mainSlab.position.set(0, -0.30, 0);
+      slabGroup.add(mainSlab);
+
+      // Stepped architectural plinth skirt (y = -0.92 .. -0.60)
+      const skirt = createBoxPart(22.2, 0.32, 15.2, PALETTE.slabSide, { inkOpacity: 0.45 });
+      skirt.position.set(0, -0.76, 0);
+      slabGroup.add(skirt);
+
+      // Subtle architectural grid lines on deck (y = 0.005)
+      const gridHelper = new THREE.GridHelper(22, 22, 0xcbd0cc, 0xdfe2dd);
+      gridHelper.position.set(0, 0.005, 0);
+      gridHelper.scale.set(1, 1, 15 / 22);
+      slabGroup.add(gridHelper);
+
+      // 4 Zone Recessed / Raised Inlay Pads (top datum y = 0.06)
+      const zones = [
+        { x: -6.1, z: -3.7, w: 9.4, d: 7.0, color: PALETTE.z1Base, border: PALETTE.z1Accent },
+        { x: 4.8,  z: -3.7, w: 11.4, d: 7.0, color: PALETTE.z2Base, border: PALETTE.z2Accent },
+        { x: 7.1,  z: 3.9,  w: 7.4, d: 6.6, color: PALETTE.z3Base, border: PALETTE.z3Accent },
+        { x: -4.0, z: 3.9,  w: 13.6, d: 6.6, color: PALETTE.z4Base, border: PALETTE.z4Accent }
+      ];
+
+      zones.forEach((z) => {
+        const pad = createBoxPart(z.w, 0.06, z.d, z.color, { inkOpacity: 0.4 });
+        pad.position.set(z.x, 0.03, z.z);
+        slabGroup.add(pad);
+
+        // Front accent trim bar on each zone pad
+        const trim = createBoxPart(z.w, 0.07, 0.14, z.border, { inkOpacity: 0.65 });
+        trim.position.set(z.x, 0.035, z.z + z.d / 2 - 0.07);
+        slabGroup.add(trim);
+      });
+
+      // Corner anchor studs
+      [[-11.1, -7.6], [11.1, -7.6], [-11.1, 7.6], [11.1, 7.6]].forEach(([cx, cz]) => {
+        const stud = createCylPart(0.18, 0.22, 0.16, 12, PALETTE.slabRim);
+        stud.position.set(cx, 0.08, cz);
+        slabGroup.add(stud);
+      });
+
+      scene.add(slabGroup);
+    }
+
+    function buildModulePlinth(w, d, accentColor) {
+      const g = new THREE.Group();
+      const base = createBoxPart(w, 0.14, d, PALETTE.plinth);
+      base.position.y = 0.07;
+      g.add(base);
+      const collar = createBoxPart(w * 0.92, 0.06, d * 0.92, accentColor);
+      collar.position.y = 0.17;
+      g.add(collar);
+      return g; // top surface at y = 0.20
+    }
+
+    // -------------------------------------------------------------------------
+    // ZONA 1: PERENCANAAN & KALIBRASI RISIKO (Langkah 1-8)
+    // -------------------------------------------------------------------------
+    function buildZone1Modules() {
+      // N1: Konsol Tujuan Uji TDB (Langkah 1) at (-9.2, -5.3)
+      {
+        const g = buildModulePlinth(2.2, 2.2, PALETTE.z1Accent);
+        const body = createBoxPart(1.5, 1.35, 1.3, PALETTE.steelLight);
+        body.position.y = 0.20 + 0.675;
+        g.add(body);
+        const screen = createBoxPart(1.1, 0.55, 0.12, PALETTE.z1Dark);
+        screen.position.set(0, 1.15, 0.66);
+        g.add(screen);
+        const crest = createCylPart(0.32, 0.36, 0.28, 16, PALETTE.z1Accent);
+        crest.position.set(0, 1.69, 0);
+        g.add(crest);
+        g.position.set(-9.2, 0.06, -5.3);
+        registerModule('mod_n1', g, 1, 'step-1', '1. Tujuan Uji TDB', new THREE.Vector3(0, 2.1, 0));
+      }
+
+      // N2: Detektor Salah Saji Moneter vs Timing (Langkah 3) at (-9.2, -2.1)
+      {
+        const g = buildModulePlinth(2.2, 2.2, PALETTE.z1Accent);
+        const twinL = createBoxPart(0.65, 1.25, 0.9, PALETTE.steelLight);
+        twinL.position.set(-0.42, 0.20 + 0.625, 0);
+        g.add(twinL);
+        const twinR = createBoxPart(0.65, 0.95, 0.9, PALETTE.amberSoft);
+        twinR.position.set(0.42, 0.20 + 0.475, 0);
+        g.add(twinR);
+        const bridge = createBoxPart(1.6, 0.18, 0.45, PALETTE.z1Dark);
+        bridge.position.set(0, 1.54, 0);
+        g.add(bridge);
+        g.position.set(-9.2, 0.06, -2.1);
+        registerModule('mod_n2', g, 1, 'step-3', '3. Definisi Salah Saji', new THREE.Vector3(0, 1.9, 0));
+      }
+
+      // N3: Rak Populasi 40 Akun ($207.295) & Stratifikasi 3 Strata (Langkah 4) at (-6.1, -2.1)
+      {
+        const g = buildModulePlinth(2.6, 2.4, PALETTE.z1Accent);
+        // Stratum 1: 3 tall golden/amber bars (> $15.000)
+        for (let i = 0; i < 3; i++) {
+          const bar = createBoxPart(0.32, 1.65, 0.36, PALETTE.amberSoft);
+          bar.position.set(-0.78 + i * 0.42, 0.20 + 0.825, -0.45);
+          g.add(bar);
+        }
+        // Stratum 2: medium cyan bars ($5.000-$15.000)
+        for (let i = 0; i < 4; i++) {
+          const bar = createBoxPart(0.28, 0.95, 0.34, PALETTE.z1Accent);
+          bar.position.set(-0.65 + i * 0.40, 0.20 + 0.475, 0.15);
+          g.add(bar);
+        }
+        // Stratum 3: compact slate bars (< $5.000)
+        for (let i = 0; i < 5; i++) {
+          const bar = createBoxPart(0.24, 0.48, 0.28, PALETTE.steel);
+          bar.position.set(-0.75 + i * 0.36, 0.20 + 0.24, 0.68);
+          g.add(bar);
+        }
+        g.position.set(-6.1, 0.06, -2.1);
+        registerModule('mod_n3', g, 1, 'step-4', '4. Populasi 40 Akun ($207.295)', new THREE.Vector3(0, 2.15, 0));
+      }
+
+      // N4: Gerbang Pemisahan > TM (100%) & Unit Sampling (Langkah 2 & 5) at (-6.1, -5.3)
+      {
+        const g = buildModulePlinth(2.5, 2.2, PALETTE.z1Dark);
+        const pillarL = createBoxPart(0.35, 1.5, 0.5, PALETTE.steel);
+        pillarL.position.set(-0.85, 0.20 + 0.75, 0);
+        g.add(pillarL);
+        const pillarR = createBoxPart(0.35, 1.5, 0.5, PALETTE.steel);
+        pillarR.position.set(0.85, 0.20 + 0.75, 0);
+        g.add(pillarR);
+        // Real bored overhead header beam
+        const header = createBoxPart(2.05, 0.35, 0.65, PALETTE.z1Accent);
+        header.position.set(0, 1.85, 0);
+        g.add(header);
+        // 100% bypass rail elevated on top
+        const bypassRail = createBoxPart(2.2, 0.14, 0.26, PALETTE.amberSoft);
+        bypassRail.position.set(0, 2.1, -0.1);
+        g.add(bypassRail);
+        // Rotor vane inside gate
+        const vane = createBoxPart(0.14, 0.9, 0.9, PALETTE.steelLight);
+        vane.position.set(0, 0.95, 0);
+        g.add(vane);
+        animTargets.wheels.push({ mesh: vane, axis: 'y', speed: 0.9 });
+
+        g.position.set(-6.1, 0.06, -5.3);
+        registerModule('mod_n4', g, 1, 'step-2', '2 & 5. Gerbang > TM & Unit', new THREE.Vector3(0, 2.45, 0));
+      }
+
+      // N5: Menara Kalibrasi TM & Audit Risk Model PDR/ARIA/ARIR (Langkah 6 & 7) at (-3.0, -5.3)
+      {
+        const g = buildModulePlinth(2.4, 2.3, PALETTE.amber);
+        const column = createCylPart(0.55, 0.68, 1.55, 20, PALETTE.steelLight);
+        column.position.y = 0.20 + 0.775;
+        g.add(column);
+        // 3 concentric calibration rings (AAR, IR, CR -> ARIA)
+        const rColors = [PALETTE.z1Accent, PALETTE.amberSoft, PALETTE.z2Accent];
+        for (let i = 0; i < 3; i++) {
+          const ring = createCylPart(0.76 - i * 0.08, 0.76 - i * 0.08, 0.18, 24, rColors[i]);
+          ring.position.y = 0.65 + i * 0.42;
+          g.add(ring);
+          animTargets.wheels.push({ mesh: ring, axis: 'y', speed: (i % 2 === 0 ? 1 : -1) * 0.55 });
+        }
+        const cap = createCylPart(0.32, 0.42, 0.28, 16, PALETTE.amber);
+        cap.position.y = 1.92;
+        g.add(cap);
+        g.position.set(-3.0, 0.06, -5.3);
+        registerModule('mod_n5', g, 1, 'step-7', '6 & 7. Kalibrasi TM & ARIA', new THREE.Vector3(0, 2.35, 0));
+      }
+
+      // N6: Kolom Estimasi Salah Saji E* (Langkah 8) at (-3.0, -2.1)
+      {
+        const g = buildModulePlinth(2.2, 2.2, PALETTE.amber);
+        const frame = createBoxPart(1.4, 1.55, 1.1, PALETTE.steelLight);
+        frame.position.y = 0.20 + 0.775;
+        g.add(frame);
+        const gaugeCyl = createCylPart(0.38, 0.38, 1.3, 18, PALETTE.amberSoft, { transparent: true, opacity: 0.85 });
+        gaugeCyl.position.set(0, 1.0, 0.45);
+        g.add(gaugeCyl);
+        g.position.set(-3.0, 0.06, -2.1);
+        registerModule('mod_n6', g, 1, 'step-8', '8. Estimasi E*', new THREE.Vector3(0, 2.0, 0));
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ZONA 2: MESIN KOMPUTASI & EKSEKUSI LAPANGAN (Langkah 9-11)
+    // -------------------------------------------------------------------------
+    function buildZone2Modules() {
+      // Engine A: AICPA Nonstatistical Engine at (0.8, -5.3)
+      {
+        const g = buildModulePlinth(2.4, 2.3, PALETTE.z2Accent);
+        const housing = createBoxPart(1.6, 1.25, 1.35, PALETTE.steelLight);
+        housing.position.y = 0.20 + 0.625;
+        g.add(housing);
+        shellMeshes.push(housing);
+
+        // Internal balance beam & twin flywheels (visible in Inside mode & front cutaway)
+        const wheelL = createCylPart(0.46, 0.46, 0.16, 20, PALETTE.z2Accent);
+        wheelL.rotation.z = Math.PI / 2;
+        wheelL.position.set(-0.92, 0.95, 0);
+        g.add(wheelL);
+        animTargets.wheels.push({ mesh: wheelL, axis: 'x', speed: 1.4, methodTag: 'nonstat' });
+
+        const internalGear = createCylPart(0.38, 0.38, 0.35, 12, PALETTE.amberSoft);
+        internalGear.position.set(0, 0.85, 0);
+        g.add(internalGear);
+        animTargets.wheels.push({ mesh: internalGear, axis: 'y', speed: 1.6, methodTag: 'nonstat' });
+
+        g.position.set(0.8, 0.06, -5.3);
+        registerModule('mod_e1', g, 2, 'step-9', '9A. Mesin Nonstatistik', new THREE.Vector3(0, 1.85, 0));
+      }
+
+      // Engine B: MUS / PPS Engine at (3.9, -5.3)
+      {
+        const g = buildModulePlinth(2.5, 2.3, PALETTE.z2Purple);
+        const housing = createBoxPart(1.75, 1.45, 1.45, PALETTE.z2Base);
+        housing.position.y = 0.20 + 0.725;
+        g.add(housing);
+        shellMeshes.push(housing);
+
+        // Stepped Dollar-Unit PPS Drum inside & top turret
+        const drum = createCylPart(0.54, 0.54, 1.15, 24, PALETTE.z2Purple);
+        drum.position.set(0, 1.15, 0);
+        g.add(drum);
+        animTargets.wheels.push({ mesh: drum, axis: 'y', speed: 1.2, methodTag: 'mus' });
+
+        // Tainting % column indicator on front
+        const taintCol = createCylPart(0.20, 0.20, 0.95, 16, PALETTE.amberSoft);
+        taintCol.position.set(0, 0.95, 0.78);
+        g.add(taintCol);
+
+        g.position.set(3.9, 0.06, -5.3);
+        registerModule('mod_e2', g, 2, 'step-9', '9B. Mesin MUS / PPS ($1)', new THREE.Vector3(0, 2.05, 0));
+      }
+
+      // Engine C: Variables Sampling Engine at (7.0, -5.3)
+      {
+        const g = buildModulePlinth(2.4, 2.3, PALETTE.z2Accent);
+        const housing = createBoxPart(1.65, 1.25, 1.35, PALETTE.steelLight);
+        housing.position.y = 0.20 + 0.625;
+        g.add(housing);
+        shellMeshes.push(housing);
+
+        // Bell-curve / Normal Distribution cam arch on top
+        const bellBase = createCylPart(0.62, 0.62, 0.28, 24, PALETTE.z2Accent);
+        bellBase.rotation.x = Math.PI / 2;
+        bellBase.scale.set(1.15, 1, 0.85);
+        bellBase.position.set(0, 1.62, 0);
+        g.add(bellBase);
+
+        const rotor = createCylPart(0.32, 0.32, 0.5, 14, PALETTE.z1Accent);
+        rotor.position.set(0, 0.85, 0);
+        g.add(rotor);
+        animTargets.wheels.push({ mesh: rotor, axis: 'y', speed: 1.4, methodTag: 'variables' });
+
+        g.position.set(7.0, 0.06, -5.3);
+        registerModule('mod_e3', g, 2, 'step-9', '9C. Mesin Variables', new THREE.Vector3(0, 2.15, 0));
+      }
+
+      // F1: Seleksi Sampel Lapangan (Langkah 10) at (2.2, -2.1)
+      {
+        const g = buildModulePlinth(2.8, 2.2, PALETTE.z2Accent);
+        const manifold = createBoxPart(2.2, 0.85, 1.2, PALETTE.steelLight);
+        manifold.position.y = 0.20 + 0.425;
+        g.add(manifold);
+        // 3 selector pistons
+        for (let i = 0; i < 3; i++) {
+          const pist = createCylPart(0.18, 0.18, 0.65, 14, PALETTE.z2Accent);
+          pist.position.set(-0.6 + i * 0.6, 1.22, 0);
+          g.add(pist);
+          animTargets.pistons.push({ mesh: pist, baseY: 1.22, phase: i * 1.1, amp: 0.14 });
+        }
+        g.position.set(2.2, 0.06, -2.1);
+        registerModule('mod_f1', g, 2, 'step-10', '10. Seleksi Sampel', new THREE.Vector3(0, 1.9, 0));
+      }
+
+      // F2: Stasiun Konfirmasi Piutang & Prosedur Alternatif (Langkah 11) at (7.4, -2.1)
+      {
+        const g = buildModulePlinth(3.2, 2.3, PALETTE.z2Accent);
+        // Twin dispatch mailboxes (Positive vs Negative Confirmation)
+        const boxPos = createBoxPart(0.95, 1.35, 0.95, PALETTE.z2Accent);
+        boxPos.position.set(-0.72, 0.20 + 0.675, 0);
+        g.add(boxPos);
+        const boxNeg = createBoxPart(0.95, 1.05, 0.95, PALETTE.steel);
+        boxNeg.position.set(0.72, 0.20 + 0.525, 0);
+        g.add(boxNeg);
+        // Alternative cash receipt check-valve arch
+        const arch = createBoxPart(2.1, 0.22, 0.45, PALETTE.amberSoft);
+        arch.position.set(0, 1.66, 0);
+        g.add(arch);
+        g.position.set(7.4, 0.06, -2.1);
+        registerModule('mod_f2', g, 2, 'step-11', '11. Konfirmasi & Alternatif', new THREE.Vector3(0, 2.1, 0));
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ZONA 3: GERBANG EVALUASI & INTEGRITAS SALDO (Langkah 12-14)
+    // -------------------------------------------------------------------------
+    function buildZone3Modules() {
+      // G1: Integrator Proyeksi & Presisi UMB (Langkah 12) at (8.9, 2.2)
+      {
+        const g = buildModulePlinth(2.6, 2.3, PALETTE.z3Accent);
+        const tower = createBoxPart(1.6, 1.45, 1.4, PALETTE.steelLight);
+        tower.position.y = 0.20 + 0.725;
+        g.add(tower);
+        shellMeshes.push(tower);
+
+        // 3 stacked precision blocks inside/visible: Basic Precision + Projected + Incremental
+        const b1 = createBoxPart(0.9, 0.35, 0.9, PALETTE.z3Accent);
+        b1.position.y = 0.42;
+        g.add(b1);
+        const b2 = createBoxPart(0.9, 0.38, 0.9, PALETTE.amberSoft);
+        b2.position.y = 0.82;
+        g.add(b2);
+        const b3 = createBoxPart(0.9, 0.32, 0.9, PALETTE.z2Purple);
+        b3.position.y = 1.22;
+        g.add(b3);
+
+        g.position.set(8.9, 0.06, 2.2);
+        registerModule('mod_g1', g, 3, 'step-12', '12. Proyeksi & UMB', new THREE.Vector3(0, 2.0, 0));
+      }
+
+      // G2: Analyzer Kualitatif Salah Saji (Langkah 13) at (5.3, 2.2)
+      {
+        const g = buildModulePlinth(2.4, 2.3, PALETTE.z3Accent);
+        const drum = createCylPart(0.68, 0.76, 1.15, 20, PALETTE.steelLight);
+        drum.position.y = 0.20 + 0.575;
+        g.add(drum);
+        const lens = createCylPart(0.36, 0.36, 0.26, 18, PALETTE.amberSoft);
+        lens.position.set(0, 1.48, 0);
+        g.add(lens);
+        g.position.set(5.3, 0.06, 2.2);
+        registerModule('mod_g2', g, 3, 'step-13', '13. Analisis Kualitatif', new THREE.Vector3(0, 1.9, 0));
+      }
+
+      // G3: Gerbang Integritas Saldo |UMB| <= TM (Langkah 14 + Output Accept) at (7.1, 5.4)
+      {
+        const g = buildModulePlinth(4.4, 2.6, PALETTE.z3Accent);
+        const pillarL = createBoxPart(0.45, 2.1, 0.65, PALETTE.steel);
+        pillarL.position.set(-1.35, 0.20 + 1.05, 0);
+        g.add(pillarL);
+        const pillarR = createBoxPart(0.45, 2.1, 0.65, PALETTE.steel);
+        pillarR.position.set(1.35, 0.20 + 1.05, 0);
+        g.add(pillarR);
+
+        const lintel = createBoxPart(3.3, 0.35, 0.85, PALETTE.z3Accent);
+        lintel.position.set(0, 2.45, 0);
+        g.add(lintel);
+
+        // TM Threshold Crossbar (reference level)
+        const tmMarker = createBoxPart(2.2, 0.10, 0.28, PALETTE.amber);
+        tmMarker.position.set(0, 1.45, 0.25);
+        g.add(tmMarker);
+        animTargets.tmMarker = tmMarker;
+
+        // Dynamic UMB Piston Bar (rises above TM in Skenario 2)
+        const umbBar = createBoxPart(0.75, 1.0, 0.45, PALETTE.z3Accent);
+        umbBar.position.set(-0.45, 0.20 + 0.5, 0);
+        g.add(umbBar);
+        animTargets.umbBar = umbBar;
+
+        // Rotating / Swinging Gate Arm
+        const gateArm = createBoxPart(1.65, 0.14, 0.14, PALETTE.steelLight);
+        gateArm.position.set(0.4, 0.95, 0.45);
+        g.add(gateArm);
+        animTargets.gateArm = gateArm;
+
+        // Status Beacon Dome on Lintel
+        const beacon = createCylPart(0.32, 0.38, 0.38, 16, PALETTE.z3Accent);
+        beacon.position.set(0, 2.82, 0);
+        g.add(beacon);
+        animTargets.beaconMat = beacon.material;
+
+        g.position.set(7.1, 0.06, 5.4);
+        registerModule('mod_g3', g, 3, 'step-14', '14. Gerbang |UMB| <= TM', new THREE.Vector3(0, 3.3, 0));
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ZONA 4: SIRKUIT UMPAN BALIK REMEDIAL (R1 - R4)
+    // -------------------------------------------------------------------------
+    function buildZone4Modules() {
+      // R1: Perluas Ukuran Sampel (n -> n') at (0.2, 2.4)
+      {
+        const g = buildModulePlinth(2.5, 2.2, PALETTE.z4Accent);
+        const booster = createCylPart(0.62, 0.72, 1.25, 20, PALETTE.z4Accent);
+        booster.position.y = 0.20 + 0.625;
+        g.add(booster);
+        const collar = createCylPart(0.75, 0.75, 0.2, 20, PALETTE.steelLight);
+        collar.position.y = 1.05;
+        g.add(collar);
+        g.position.set(0.2, 0.06, 2.4);
+        registerModule('mod_r1', g, 4, 'rem-1', 'R1. Perluas Sampel (n -> n\')', new THREE.Vector3(0, 1.9, 0));
+      }
+
+      // R2: Prosedur Audit Substantif Spesifik at (-3.4, 5.3)
+      {
+        const g = buildModulePlinth(2.5, 2.2, PALETTE.z4Accent);
+        const unit = createBoxPart(1.5, 1.2, 1.2, PALETTE.steelLight);
+        unit.position.y = 0.20 + 0.6;
+        g.add(unit);
+        const prism = createBoxPart(0.8, 0.45, 0.8, PALETTE.z4Accent);
+        prism.position.y = 1.62;
+        g.add(prism);
+        g.position.set(-3.4, 0.06, 5.3);
+        registerModule('mod_r2', g, 4, 'rem-2', 'R2. Prosedur Spesifik', new THREE.Vector3(0, 2.1, 0));
+      }
+
+      // R3: Usulan Jurnal Koreksi Klien at (-6.6, 2.4)
+      {
+        const g = buildModulePlinth(2.5, 2.2, PALETTE.z4Accent);
+        const pressBase = createBoxPart(1.6, 0.9, 1.3, PALETTE.steelLight);
+        pressBase.position.y = 0.20 + 0.45;
+        g.add(pressBase);
+        const pressHead = createBoxPart(1.2, 0.45, 0.95, PALETTE.amber);
+        pressHead.position.y = 1.48;
+        g.add(pressHead);
+        animTargets.pistons.push({ mesh: pressHead, baseY: 1.48, phase: 0.4, amp: 0.12 });
+        g.position.set(-6.6, 0.06, 2.4);
+        registerModule('mod_r3', g, 4, 'rem-3', 'R3. Jurnal Koreksi Klien', new THREE.Vector3(0, 2.05, 0));
+      }
+
+      // R4: Eskalasi Modifikasi Opini Audit (Qualified / Adverse) at (-9.0, 5.3)
+      {
+        const g = buildModulePlinth(2.6, 2.3, PALETTE.z4Accent);
+        const pedestal = createBoxPart(1.6, 0.85, 1.4, PALETTE.steel);
+        pedestal.position.y = 0.20 + 0.425;
+        g.add(pedestal);
+        const obelisk = createBoxPart(0.85, 1.5, 0.85, PALETTE.z4Accent);
+        obelisk.position.y = 1.45;
+        g.add(obelisk);
+        animTargets.r4Tower = obelisk;
+        g.position.set(-9.0, 0.06, 5.3);
+        registerModule('mod_r4', g, 4, 'rem-4', 'R4. Modifikasi Opini Audit', new THREE.Vector3(0, 2.55, 0));
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // PIPELINES & ANIMATED DATA FLOW PULSES
+    // -------------------------------------------------------------------------
+    function spawnPacketsOnCurve(curve, count, speed, colorHex, type) {
+      const geo = new THREE.SphereGeometry(0.16, 12, 10);
+      for (let i = 0; i < count; i++) {
+        const mat = makeToonMat(colorHex);
+        const mesh = new THREE.Mesh(geo, mat);
+        addInkOutline(mesh, 40, 0.7);
+        scene.add(mesh);
+        flowPackets.push({
+          mesh,
+          curve,
+          speed,
+          phase: i / count,
+          type
+        });
+      }
+    }
+
+    function buildPipelinesAndPulses() {
+      // Main forward process pipes (Zona 1 -> Zona 2 -> Zona 3)
+      const pZ1a = createPipeSegment([
+        new THREE.Vector3(-9.2, 0.85, -4.3),
+        new THREE.Vector3(-9.2, 0.85, -3.1)
+      ], 0.11, PALETTE.z1Accent, false);
+      spawnPacketsOnCurve(pZ1a.curve, 2, 0.42, PALETTE.z1Accent, 'main');
+
+      const pZ1b = createPipeSegment([
+        new THREE.Vector3(-8.2, 0.85, -2.1),
+        new THREE.Vector3(-7.3, 0.85, -2.1)
+      ], 0.11, PALETTE.z1Accent, false);
+      spawnPacketsOnCurve(pZ1b.curve, 2, 0.45, PALETTE.z1Accent, 'main');
+
+      const pZ1c = createPipeSegment([
+        new THREE.Vector3(-6.1, 0.85, -3.2),
+        new THREE.Vector3(-6.1, 0.85, -4.3)
+      ], 0.11, PALETTE.z1Accent, false);
+      spawnPacketsOnCurve(pZ1c.curve, 2, 0.45, PALETTE.amberSoft, 'main');
+
+      const pZ1d = createPipeSegment([
+        new THREE.Vector3(-4.9, 0.95, -5.3),
+        new THREE.Vector3(-4.1, 0.95, -5.3)
+      ], 0.11, PALETTE.amber, false);
+      spawnPacketsOnCurve(pZ1d.curve, 2, 0.45, PALETTE.amberSoft, 'main');
+
+      // Bridge Z1 -> Z2 Engines
+      const pBridge12 = createPipeSegment([
+        new THREE.Vector3(-1.9, 0.95, -5.3),
+        new THREE.Vector3(-0.9, 0.95, -5.3),
+        new THREE.Vector3(0.0, 0.95, -5.3)
+      ], 0.12, PALETTE.z2Accent, false);
+      spawnPacketsOnCurve(pBridge12.curve, 3, 0.4, PALETTE.z2Accent, 'main');
+
+      // Engine Manifold -> Field Selection F1 -> Confirmation F2
+      const pZ2a = createPipeSegment([
+        new THREE.Vector3(3.9, 0.95, -4.2),
+        new THREE.Vector3(3.2, 0.95, -3.1),
+        new THREE.Vector3(2.2, 0.95, -2.8)
+      ], 0.11, PALETTE.z2Purple, false);
+      spawnPacketsOnCurve(pZ2a.curve, 2, 0.42, PALETTE.z2Purple, 'main');
+
+      const pZ2b = createPipeSegment([
+        new THREE.Vector3(3.5, 0.85, -2.1),
+        new THREE.Vector3(5.8, 0.85, -2.1)
+      ], 0.12, PALETTE.z2Accent, false);
+      spawnPacketsOnCurve(pZ2b.curve, 3, 0.42, PALETTE.z2Accent, 'main');
+
+      // Bridge Z2 -> Z3 Integrator G1 -> G2 -> G3 Gate
+      const pBridge23 = createPipeSegment([
+        new THREE.Vector3(8.9, 0.95, -1.0),
+        new THREE.Vector3(8.9, 0.95, 0.2),
+        new THREE.Vector3(8.9, 0.95, 1.2)
+      ], 0.12, PALETTE.z3Accent, false);
+      spawnPacketsOnCurve(pBridge23.curve, 3, 0.4, PALETTE.z3Accent, 'main');
+
+      const pZ3a = createPipeSegment([
+        new THREE.Vector3(7.7, 0.95, 2.2),
+        new THREE.Vector3(6.4, 0.95, 2.2)
+      ], 0.11, PALETTE.z3Accent, false);
+      spawnPacketsOnCurve(pZ3a.curve, 2, 0.45, PALETTE.z3Accent, 'main');
+
+      const pZ3b = createPipeSegment([
+        new THREE.Vector3(5.3, 0.95, 3.2),
+        new THREE.Vector3(6.0, 0.95, 4.2),
+        new THREE.Vector3(6.4, 0.95, 4.6)
+      ], 0.12, PALETTE.z3Accent, false);
+      spawnPacketsOnCurve(pZ3b.curve, 2, 0.42, PALETTE.z3Accent, 'main');
+
+      // Remedial Loopback Conduits (Zona 3 Gate -> Zona 4 R1, R2, R3, R4 -> back to Z2/Z3)
+      const pRemMain = createPipeSegment([
+        new THREE.Vector3(5.0, 0.85, 5.4),
+        new THREE.Vector3(2.8, 0.85, 5.4),
+        new THREE.Vector3(1.2, 0.85, 3.6),
+        new THREE.Vector3(0.2, 0.85, 3.2)
+      ], 0.12, PALETTE.pipeRemedial, true);
+      spawnPacketsOnCurve(pRemMain.curve, 3, 0.42, PALETTE.z4Accent, 'remedial');
+
+      // R1 -> Back to Zone 2 Engines
+      const pRemLoop1 = createPipeSegment([
+        new THREE.Vector3(0.2, 1.35, 1.6),
+        new THREE.Vector3(0.2, 1.35, -0.8),
+        new THREE.Vector3(0.8, 1.35, -4.1)
+      ], 0.10, PALETTE.pipeRemedial, true);
+      spawnPacketsOnCurve(pRemLoop1.curve, 3, 0.36, PALETTE.z4Accent, 'remedial');
+
+      // Z3 Gate -> R2 -> Back to Field F2
+      const pRemLoop2 = createPipeSegment([
+        new THREE.Vector3(3.2, 0.72, 5.4),
+        new THREE.Vector3(-2.2, 0.72, 5.3)
+      ], 0.10, PALETTE.pipeRemedial, true);
+      spawnPacketsOnCurve(pRemLoop2.curve, 2, 0.38, PALETTE.z4Accent, 'remedial');
+
+      // R2 -> R3 -> R4 chain
+      const pRemLoop3 = createPipeSegment([
+        new THREE.Vector3(-4.4, 0.85, 4.5),
+        new THREE.Vector3(-5.8, 0.85, 3.2)
+      ], 0.10, PALETTE.pipeRemedial, true);
+      spawnPacketsOnCurve(pRemLoop3.curve, 2, 0.4, PALETTE.z4Accent, 'remedial');
+
+      const pRemLoop4 = createPipeSegment([
+        new THREE.Vector3(-7.4, 0.85, 3.2),
+        new THREE.Vector3(-8.4, 0.85, 4.4)
+      ], 0.10, PALETTE.pipeRemedial, true);
+      spawnPacketsOnCurve(pRemLoop4.curve, 2, 0.4, PALETTE.z4Accent, 'remedial');
+    }
+
+    // -------------------------------------------------------------------------
+    // SELF-CONTAINED ORBIT CONTROLS + FOCUS TWEEN + DRAG-VS-CLICK
+    // -------------------------------------------------------------------------
+    function createCustomOrbit(domEl, cam) {
+      const state = {
+        target: new THREE.Vector3(0, 0.6, 0),
+        spherical: new THREE.Spherical(26.5, 0.92, 0.68),
+        desiredTarget: new THREE.Vector3(0, 0.6, 0),
+        desiredSpherical: new THREE.Spherical(26.5, 0.92, 0.68),
+        tweenActive: false,
+        isDragging: false,
+        dragMode: 'orbit',
+        pointerDownPos: { x: 0, y: 0 },
+        lastPos: { x: 0, y: 0 },
+        movedDist: 0
+      };
+
+      function cancelTween() {
+        state.tweenActive = false;
+      }
+
+      domEl.addEventListener('pointerdown', (e) => {
+        cancelTween();
+        state.isDragging = true;
+        state.dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+        state.pointerDownPos = { x: e.clientX, y: e.clientY };
+        state.lastPos = { x: e.clientX, y: e.clientY };
+        state.movedDist = 0;
+        domEl.setPointerCapture(e.pointerId);
+      });
+
+      domEl.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.lastPos.x;
+        const dy = e.clientY - state.lastPos.y;
+        state.movedDist += Math.hypot(dx, dy);
+        state.lastPos = { x: e.clientX, y: e.clientY };
+
+        if (state.dragMode === 'orbit') {
+          state.desiredSpherical.theta -= dx * 0.0075;
+          state.desiredSpherical.phi = THREE.MathUtils.clamp(
+            state.desiredSpherical.phi - dy * 0.0065,
+            0.28,
+            Math.PI / 2 - 0.08
+          );
+        } else {
+          const panScale = state.desiredSpherical.radius * 0.0014;
+          const forward = new THREE.Vector3();
+          cam.getWorldDirection(forward);
+          forward.y = 0;
+          forward.normalize();
+          const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+          state.desiredTarget.addScaledVector(right, -dx * panScale);
+          state.desiredTarget.addScaledVector(forward, dy * panScale);
+          state.desiredTarget.x = THREE.MathUtils.clamp(state.desiredTarget.x, -11, 11);
+          state.desiredTarget.z = THREE.MathUtils.clamp(state.desiredTarget.z, -8, 8);
+        }
+      });
+
+      domEl.addEventListener('pointerup', (e) => {
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        if (domEl.hasPointerCapture(e.pointerId)) domEl.releasePointerCapture(e.pointerId);
+
+        // Treat as pick click only if movement < 6px
+        if (state.movedDist < 6 && e.button === 0) {
+          handleCanvasClick(e);
+        }
+      });
+
+      domEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      domEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        cancelTween();
+        state.desiredSpherical.radius = THREE.MathUtils.clamp(
+          state.desiredSpherical.radius + e.deltaY * 0.018,
+          10,
+          44
+        );
+      }, { passive: false });
+
+      domEl.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { cancelTween(); state.desiredSpherical.theta += 0.12; }
+        else if (e.key === 'ArrowRight') { cancelTween(); state.desiredSpherical.theta -= 0.12; }
+        else if (e.key === 'ArrowUp') { cancelTween(); state.desiredSpherical.phi = Math.max(0.3, state.desiredSpherical.phi - 0.08); }
+        else if (e.key === 'ArrowDown') { cancelTween(); state.desiredSpherical.phi = Math.min(1.45, state.desiredSpherical.phi + 0.08); }
+        else if (e.key === 'r' || e.key === 'R') { resetCameraHero(); }
+      });
+
+      return state;
+    }
+
+    function updateOrbitCamera() {
+      if (!orbitState || !camera) return;
+      const damp = 0.14;
+      orbitState.target.lerp(orbitState.desiredTarget, damp);
+      orbitState.spherical.radius += (orbitState.desiredSpherical.radius - orbitState.spherical.radius) * damp;
+      orbitState.spherical.phi += (orbitState.desiredSpherical.phi - orbitState.spherical.phi) * damp;
+      orbitState.spherical.theta += (orbitState.desiredSpherical.theta - orbitState.spherical.theta) * damp;
+
+      const offset = new THREE.Vector3().setFromSpherical(orbitState.spherical);
+      camera.position.copy(orbitState.target).add(offset);
+      camera.lookAt(orbitState.target);
+    }
+
+    function handleCanvasClick(event) {
+      if (!renderer || !camera || !raycaster) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(scene.children, true);
+      for (let i = 0; i < hits.length; i++) {
+        const obj = hits[i].object;
+        if (obj.userData && obj.userData.isInkOutline) continue;
+        const modId = meshToModuleId.get(obj);
+        if (modId && moduleGroups[modId]) {
+          selectStepById(moduleGroups[modId].itemId);
+          return;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // SELECTION HIGHLIGHT + HOLOGRAM FEATURE EDGES + RESTORATION
+    // -------------------------------------------------------------------------
+    function restoreAllMaterials() {
+      originalMaterialMap.forEach((origMat, mesh) => {
+        mesh.material = origMat;
+      });
+      activeHighlightEdges.forEach((edgeObj) => {
+        if (edgeObj.parent) edgeObj.parent.remove(edgeObj);
+        if (edgeObj.geometry) edgeObj.geometry.dispose();
+        if (edgeObj.material) edgeObj.material.dispose();
+      });
+      activeHighlightEdges = [];
+    }
+
+    function highlightModule(moduleId) {
+      restoreAllMaterials();
+
+      // Re-apply Inside mode transparency on housing shells if active
+      if (appState.insideMode) {
+        shellMeshes.forEach((m) => {
+          const clone = originalMaterialMap.get(m).clone();
+          clone.transparent = true;
+          clone.opacity = 0.28;
+          clone.depthWrite = false;
+          m.material = clone;
+        });
+      }
+
+      if (!moduleId || !moduleGroups[moduleId]) return;
+
+      // Gently dim non-selected modules & highlight selected module
+      Object.entries(moduleGroups).forEach(([id, entry]) => {
+        entry.group.traverse((obj) => {
+          if (!obj.isMesh || obj.userData.isInkOutline) return;
+          if (appState.insideMode && shellMeshes.includes(obj)) return;
+
+          const baseMat = originalMaterialMap.get(obj);
+          if (!baseMat) return;
+          const derived = baseMat.clone();
+          if (id === moduleId) {
+            derived.color.offsetHSL(0, 0.08, 0.08);
+          } else {
+            derived.color.lerp(new THREE.Color(0xd5d8dc), 0.42);
+          }
+          obj.material = derived;
+        });
+      });
+
+      // Attach clean feature-edge hologram contour on selected assembly
+      const targetGroup = moduleGroups[moduleId].group;
+      targetGroup.traverse((obj) => {
+        if (!obj.isMesh || obj.userData.isInkOutline) return;
+        const eGeo = new THREE.EdgesGeometry(obj.geometry, 30);
+        const eMat = new THREE.LineBasicMaterial({
+          color: PALETTE.highlightEdge,
+          transparent: true,
+          opacity: 0.9,
+          depthWrite: false
+        });
+        const eLine = new THREE.LineSegments(eGeo, eMat);
+        eLine.userData.isInkOutline = true;
+        obj.add(eLine);
+        activeHighlightEdges.push(eLine);
+      });
+
+      // Focus camera smoothly toward selected zone without jarring jump
+      const pos = moduleGroups[moduleId].group.position;
+      if (orbitState) {
+        orbitState.desiredTarget.set(pos.x * 0.62, 0.8, pos.z * 0.62);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // CALLOUT ANCHORS
+    // -------------------------------------------------------------------------
+    function buildCalloutDOM() {
+      const layer = document.getElementById('calloutLayer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      Object.entries(moduleGroups).forEach(([modId, entry]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'zone-callout';
+        btn.textContent = entry.labelText;
+        btn.onclick = function() {
+          selectStepById(entry.itemId);
+        };
+        layer.appendChild(btn);
+        calloutElements[modId] = btn;
+      });
+    }
+
+    function updateCalloutPositions() {
+      const layer = document.getElementById('calloutLayer');
+      if (!layer || !camera || !renderer) return;
+
+      if (!appState.showLabels) {
+        layer.style.display = 'none';
+        return;
+      }
+      layer.style.display = 'block';
+
+      const w = renderer.domElement.clientWidth;
+      const h = renderer.domElement.clientHeight;
+      const activeItem = ALL_ITEMS.find((x) => x.id === appState.selectedId);
+      const activeMod = activeItem ? activeItem.moduleId : null;
+
+      Object.entries(moduleGroups).forEach(([modId, entry]) => {
+        const el = calloutElements[modId];
+        if (!el) return;
+
+        // Show label cleanly for active module OR key zone landmarks so screen never clutters
+        const isLandmark = ['mod_n3', 'mod_e2', 'mod_g3', 'mod_r1'].includes(modId);
+        const isActive = modId === activeMod;
+        if (!isActive && !isLandmark) {
+          el.classList.add('is-hidden');
+          return;
+        }
+
+        const worldPos = entry.anchorLocal.clone().applyMatrix4(entry.group.matrixWorld);
+        const projected = worldPos.project(camera);
+        if (projected.z > 1 || projected.z < -1) {
+          el.classList.add('is-hidden');
+          return;
+        }
+
+        const sx = (projected.x * 0.5 + 0.5) * w;
+        const sy = (-projected.y * 0.5 + 0.5) * h;
+        if (sx < 40 || sx > w - 40 || sy < 56 || sy > h - 56) {
+          el.classList.add('is-hidden');
+          return;
+        }
+
+        el.classList.remove('is-hidden');
+        el.classList.toggle('is-active', isActive);
+        el.classList.toggle('is-remedial-active', !isActive && entry.zone === 4 && appState.scenario === 'reject');
+        el.style.left = `${sx.toFixed(1)}px`;
+        el.style.top = `${sy.toFixed(1)}px`;
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // ANIMATION LOOP (PURE DETERMINISTIC MOTION + DATA FLOW PULSES)
+    // -------------------------------------------------------------------------
+    function animateLoop(now) {
+      animationFrameId = requestAnimationFrame(animateLoop);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (appState.flowRunning) {
+        simClock += dt;
+      }
+
+      // Update OrbitCamera smoothly
+      updateOrbitCamera();
+
+      // Rotate gears & flywheels (active sampling engine spins faster)
+      animTargets.wheels.forEach((w) => {
+        const boost = (w.methodTag && w.methodTag === appState.samplingMethod) ? 2.1 : 0.7;
+        const mult = appState.flowRunning ? boost : 0;
+        w.mesh.rotation[w.axis] += dt * w.speed * mult;
+      });
+
+      // Oscillate pistons
+      animTargets.pistons.forEach((p) => {
+        const val = Math.sin(simClock * 2.8 + p.phase) * p.amp;
+        p.mesh.position.y = p.baseY + (appState.flowRunning ? val : 0);
+      });
+
+      // Animate Comparator Gate Piston (UMB vs TM) & Gate Arm smoothly
+      const isReject = appState.scenario === 'reject';
+      if (animTargets.umbBar && animTargets.gateArm && animTargets.beaconMat) {
+        const targetHeight = isReject ? 1.85 : 0.92;
+        const curH = animTargets.umbBar.scale.y;
+        const nextH = curH + (targetHeight - curH) * 0.12;
+        animTargets.umbBar.scale.y = nextH;
+        animTargets.umbBar.position.y = 0.20 + nextH * 0.5;
+        animTargets.umbBar.material.color.setHex(isReject ? PALETTE.z4Accent : PALETTE.z3Accent);
+
+        const targetArmRot = isReject ? -0.55 : 0.0;
+        animTargets.gateArm.rotation.z += (targetArmRot - animTargets.gateArm.rotation.z) * 0.12;
+        animTargets.beaconMat.color.setHex(isReject ? PALETTE.z4Accent : PALETTE.z3Accent);
+      }
+
+      // R4 Tower elevation when remedial triggered
+      if (animTargets.r4Tower) {
+        const targetY = isReject ? 1.72 : 1.38;
+        animTargets.r4Tower.position.y += (targetY - animTargets.r4Tower.position.y) * 0.1;
+      }
+
+      // Move data pulses along curves
+      flowPackets.forEach((pkt) => {
+        const active = (pkt.type === 'main') || (pkt.type === 'remedial' && isReject);
+        pkt.mesh.visible = active;
+        if (!active) return;
+
+        if (appState.flowRunning) {
+          pkt.phase = (pkt.phase + dt * pkt.speed) % 1.0;
+        }
+        const pt = pkt.curve.getPointAt(pkt.phase);
+        pkt.mesh.position.copy(pt);
+      });
+
+      updateCalloutPositions();
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function handleResize() {
+      if (!renderer || !camera) return;
+      const wrap = renderer.domElement.parentElement;
+      if (!wrap) return;
+      const w = Math.max(wrap.clientWidth, 280);
+      const h = Math.max(wrap.clientHeight, 280);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE UI CONTROLLERS (HOISTED FUNCTIONS)
+    // =========================================================================
+    function renderFormula(el, texString, fallbackText) {
+      if (!el) return;
+      if (window.katex && typeof window.katex.render === 'function') {
+        try {
+          window.katex.render(texString, el, { throwOnError: false, displayMode: false });
+          return;
+        } catch (e) {
+          // fallback below
+        }
+      }
+      el.textContent = fallbackText || texString;
+    }
+
+    function buildStepControls() {
+      const sel = document.getElementById('stepSelect');
+      const grid14 = document.getElementById('stepPillsGrid');
+      const gridRem = document.getElementById('remedialPillsGrid');
+      if (!sel || !grid14 || !gridRem) return;
+
+      sel.innerHTML = '';
+      grid14.innerHTML = '';
+      gridRem.innerHTML = '';
+
+      AUDIT_STEPS.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = `${item.num}. ${item.title}`;
+        sel.appendChild(opt);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'step-pill';
+        btn.dataset.stepId = item.id;
+        btn.textContent = String(item.num).padStart(2, '0');
+        btn.title = item.title;
+        btn.onclick = function() { selectStepById(item.id); };
+        grid14.appendChild(btn);
+      });
+
+      REMEDIAL_LOOPS.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.title;
+        sel.appendChild(opt);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'step-pill is-remedial';
+        btn.dataset.stepId = item.id;
+        btn.textContent = item.code.split(' ')[0];
+        btn.title = item.title;
+        btn.onclick = function() { selectStepById(item.id); };
+        gridRem.appendChild(btn);
+      });
+    }
+
+    function selectStepById(id, skipSave) {
+      const item = ALL_ITEMS.find((x) => x.id === id) || AUDIT_STEPS[0];
+      appState.selectedId = item.id;
+
+      // Update select dropdown
+      const sel = document.getElementById('stepSelect');
+      if (sel) sel.value = item.id;
+
+      // Update pill highlights
+      document.querySelectorAll('.step-pill').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.stepId === item.id);
+      });
+
+      // Update progress summary
+      const prog = document.getElementById('progressSummary');
+      if (prog) {
+        prog.textContent = item.zone === 4 ? item.code : `Langkah ${item.num} / 14`;
+      }
+
+      // Update readout card
+      const badge = document.getElementById('readoutZoneBadge');
+      if (badge) {
+        badge.textContent = item.zoneLabel;
+        badge.className = 'zone-badge' + (item.zone === 4 ? ' z-remedial' : item.zone === 3 ? ' z-gate' : '');
+      }
+      const codeEl = document.getElementById('readoutCode');
+      if (codeEl) codeEl.textContent = item.code;
+      const titleEl = document.getElementById('readoutTitle');
+      if (titleEl) titleEl.textContent = item.title;
+      const descEl = document.getElementById('readoutDesc');
+      if (descEl) descEl.textContent = item.desc;
+      const inEl = document.getElementById('readoutInput');
+      if (inEl) inEl.textContent = item.input;
+      const outEl = document.getElementById('readoutOutput');
+      if (outEl) outEl.textContent = item.output;
+
+      renderFormula(document.getElementById('readoutFormula'), item.formula, item.formula);
+
+      // Highlight 3D module
+      highlightModule(item.moduleId);
+
+      // Announce for accessibility
+      const ann = document.getElementById('srAnnouncer');
+      if (ann) ann.textContent = `Memilih ${item.code}: ${item.title}`;
+
+      if (!skipSave) persistAppState();
+    }
+
+    function stepNavigate(delta) {
+      const idx = ALL_ITEMS.findIndex((x) => x.id === appState.selectedId);
+      const nextIdx = (idx + delta + ALL_ITEMS.length) % ALL_ITEMS.length;
+      selectStepById(ALL_ITEMS[nextIdx].id);
+    }
+
+    function clearModuleHighlight() {
+      restoreAllMaterials();
+      if (appState.insideMode) highlightModule(null);
+    }
+
+    function setScenario(mode, skipSave) {
+      appState.scenario = (mode === 'reject') ? 'reject' : 'accept';
+      const isReject = appState.scenario === 'reject';
+
+      const bAcc = document.getElementById('btnScenarioAccept');
+      const bRej = document.getElementById('btnScenarioReject');
+      if (bAcc) bAcc.setAttribute('aria-pressed', String(!isReject));
+      if (bRej) bRej.setAttribute('aria-pressed', String(isReject));
+
+      const pill = document.getElementById('stageStatusPill');
+      const pillText = document.getElementById('stageStatusText');
+      if (pill && pillText) {
+        pill.className = 'stage-status-pill ' + (isReject ? 'is-reject' : 'is-accept');
+        pillText.textContent = isReject
+          ? `Skenario 2 · Salah Saji > TM (Loop Remedial R1–R4 Aktif)`
+          : `Skenario 1 · Saldo Diterima (|UMB| <= TM)`;
+      }
+
+      // Update remedial pipe materials
+      scene && scene.traverse((obj) => {
+        if (obj.isMesh && obj.userData && obj.userData.isRemedialPipe) {
+          obj.material.opacity = isReject ? 0.95 : 0.22;
+        }
+      });
+
+      // Load representative Chapter 17 parameters for the chosen scenario
+      if (!skipSave) {
+        if (isReject) {
+          setParamValues(1200000, 50000, 5, 58500);
+          setSamplingMethod('mus', true);
+          selectStepById('step-14', true);
+        } else {
+          setParamValues(207295, 15000, 14, 6589);
+          setSamplingMethod('nonstat', true);
+        }
+      }
+
+      updateCalculations();
+      if (!skipSave) persistAppState();
+    }
+
+    function setParamValues(bv, tm, aria, estar) {
+      appState.params = { bv, tm, aria, estar };
+      const sBV = document.getElementById('sliderBV');
+      const iBV = document.getElementById('inputBV');
+      const sTM = document.getElementById('sliderTM');
+      const iTM = document.getElementById('inputTM');
+      const selA = document.getElementById('selectARIA');
+      const sE = document.getElementById('sliderEstar');
+      const iE = document.getElementById('inputEstar');
+
+      if (sBV) sBV.value = bv;
+      if (iBV) iBV.value = bv;
+      if (sTM) sTM.value = tm;
+      if (iTM) iTM.value = tm;
+      if (selA) selA.value = String(aria);
+      if (sE) sE.value = estar;
+      if (iE) iE.value = estar;
+    }
+
+    function switchPanelTab(tabName) {
+      appState.activeTab = tabName === 'calc' ? 'calc' : 'steps';
+      const isCalc = appState.activeTab === 'calc';
+      const tabS = document.getElementById('tabSteps');
+      const tabC = document.getElementById('tabCalc');
+      const panS = document.getElementById('panelSteps');
+      const panC = document.getElementById('panelCalc');
+
+      if (tabS) tabS.setAttribute('aria-selected', String(!isCalc));
+      if (tabC) tabC.setAttribute('aria-selected', String(isCalc));
+      if (panS) panS.hidden = isCalc;
+      if (panC) panC.hidden = !isCalc;
+
+      if (isCalc) {
+        highlightModule(METHOD_INFO[appState.samplingMethod].moduleId);
+      }
+      persistAppState();
+    }
+
+    function setSamplingMethod(method, skipSave) {
+      appState.samplingMethod = METHOD_INFO[method] ? method : 'nonstat';
+      const bN = document.getElementById('btnMethodNonstat');
+      const bM = document.getElementById('btnMethodMus');
+      const bV = document.getElementById('btnMethodVar');
+      if (bN) bN.setAttribute('aria-pressed', String(appState.samplingMethod === 'nonstat'));
+      if (bM) bM.setAttribute('aria-pressed', String(appState.samplingMethod === 'mus'));
+      if (bV) bV.setAttribute('aria-pressed', String(appState.samplingMethod === 'variables'));
+
+      if (appState.activeTab === 'calc') {
+        highlightModule(METHOD_INFO[appState.samplingMethod].moduleId);
+      }
+      updateCalculations();
+      if (!skipSave) persistAppState();
+    }
+
+    // Dedicated Dual-Input Sync Handlers (Prevents snap-back)
+    function syncBVFromSlider(val) {
+      const n = Number(val) || 207295;
+      const el = document.getElementById('inputBV');
+      if (el) el.value = n;
+      appState.params.bv = n;
+      updateCalculations();
+      persistAppState();
+    }
+    function syncBVFromNumber(val) {
+      const n = Math.max(1000, Number(val) || 207295);
+      const el = document.getElementById('sliderBV');
+      if (el) el.value = Math.min(2000000, n);
+      appState.params.bv = n;
+      updateCalculations();
+      persistAppState();
+    }
+    function syncTMFromSlider(val) {
+      const n = Number(val) || 15000;
+      const el = document.getElementById('inputTM');
+      if (el) el.value = n;
+      appState.params.tm = n;
+      updateCalculations();
+      persistAppState();
+    }
+    function syncTMFromNumber(val) {
+      const n = Math.max(500, Number(val) || 15000);
+      const el = document.getElementById('sliderTM');
+      if (el) el.value = Math.min(150000, n);
+      appState.params.tm = n;
+      updateCalculations();
+      persistAppState();
+    }
+    function syncEFromSlider(val) {
+      const n = Number(val) || 0;
+      const el = document.getElementById('inputEstar');
+      if (el) el.value = n;
+      appState.params.estar = n;
+      updateCalculations();
+      persistAppState();
+    }
+    function syncEFromNumber(val) {
+      const n = Math.max(0, Number(val) || 0);
+      const el = document.getElementById('sliderEstar');
+      if (el) el.value = Math.min(100000, n);
+      appState.params.estar = n;
+      updateCalculations();
+      persistAppState();
+    }
+
+    function formatUSD(v) {
+      const sign = v < 0 ? '-' : '';
+      return sign + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
+    }
+
+    function updateCalculations() {
+      const selAria = document.getElementById('selectARIA');
+      const ariaVal = selAria ? Number(selAria.value) : appState.params.aria;
+      appState.params.aria = ariaVal;
+
+      const bv = Math.max(1000, Number(appState.params.bv) || 207295);
+      const tm = Math.max(500, Number(appState.params.tm) || 15000);
+      const estar = Math.max(0, Number(appState.params.estar) || 0);
+
+      // Confidence Factor & Z_A from ARIA table in Arens Ch. 17
+      const cfMap = { 5: 3.0, 14: 2.0, 37: 1.0 };
+      const zaMap = { 5: 1.96, 14: 1.48, 37: 0.90 };
+      const cf = cfMap[ariaVal] || 2.0;
+      const za = zaMap[ariaVal] || 1.48;
+      const zr = 1.28; // standard ARIR ~10%
+      const method = appState.samplingMethod;
+
+      const fBox = document.getElementById('calcFormulaBox');
+      renderFormula(fBox, METHOD_INFO[method].formula, METHOD_INFO[method].name);
+
+      let n = 0;
+      let secondLabel = 'Interval Sampling (I)';
+      let secondVal = '';
+      let umbTotal = 0;
+
+      if (method === 'nonstat') {
+        n = Math.max(5, Math.ceil((bv * cf) / tm));
+        const allowanceEst = Math.round(tm * 0.32);
+        umbTotal = estar + allowanceEst;
+        secondLabel = 'Cadangan Risiko Sampel';
+        secondVal = formatUSD(allowanceEst);
+      } else if (method === 'mus') {
+        const tmPct = tm / bv;
+        n = Math.max(10, Math.ceil(cf / tmPct));
+        const interval = bv / n;
+        const basicPrecision = interval * cf;
+        const incremental = estar > 0 ? Math.round(estar * 0.22) : 0;
+        umbTotal = basicPrecision + estar + incremental;
+        secondLabel = 'Interval Sampling (I = BV/n)';
+        secondVal = formatUSD(interval);
+      } else {
+        // Variables Sampling (Difference Estimation, N=400 normalized units, SD* proportional)
+        const N = 400;
+        const sdStar = Math.max(45, (bv / N) * 0.36);
+        const effMargin = Math.max(tm * 0.25, tm - estar);
+        n = Math.min(N, Math.max(18, Math.ceil(Math.pow((sdStar * (za + zr) * N) / effMargin, 2))));
+        const precision = Math.round(za * sdStar * (N / Math.sqrt(n)));
+        umbTotal = estar + precision;
+        secondLabel = 'Interval Presisi (C)';
+        secondVal = '±' + formatUSD(precision);
+      }
+
+      const margin = tm - umbTotal;
+      const isRejected = margin < 0;
+
+      const elN = document.getElementById('metricSampleN');
+      const elSLabel = document.getElementById('metricSecondLabel');
+      const elSVal = document.getElementById('metricSecondVal');
+      const elUMB = document.getElementById('metricUMB');
+      const elMargin = document.getElementById('metricMargin');
+      const banner = document.getElementById('calcGateBanner');
+      const bTitle = document.getElementById('calcGateTitle');
+      const bDesc = document.getElementById('calcGateDesc');
+
+      if (elN) elN.textContent = `${n} ${method === 'mus' ? 'unit $1' : 'akun'}`;
+      if (elSLabel) elSLabel.textContent = secondLabel;
+      if (elSVal) elSVal.textContent = secondVal;
+      if (elUMB) elUMB.textContent = formatUSD(umbTotal);
+      if (elMargin) elMargin.textContent = (margin >= 0 ? '+' : '') + formatUSD(margin);
+
+      if (banner && bTitle && bDesc) {
+        banner.className = 'gate-banner' + (isRejected ? ' is-reject' : '');
+        if (isRejected) {
+          bTitle.textContent = `Gerbang N12: POPULASI DITOLAK (UMB > TM)`;
+          bDesc.innerHTML = `Estimasi batas atas salah saji (${formatUSD(umbTotal)}) melampaui TM (${formatUSD(tm)}). Sirkuit Zona 4 aktif:
+            <ul class="remedial-action-list">
+              <li><strong>R1:</strong> Perluas sampel n &rarr; n'</li>
+              <li><strong>R2:</strong> Uji substantif segmen spesifik</li>
+              <li><strong>R3:</strong> Ajukan jurnal koreksi klien</li>
+              <li><strong>R4:</strong> Modifikasi opini audit (Qualified/Adverse)</li>
+            </ul>`;
+        } else {
+          bTitle.textContent = `Gerbang N12: POPULASI DITERIMA (|UMB| <= TM)`;
+          bDesc.textContent = `Batas atas salah saji (${formatUSD(umbTotal)}) berada dalam batas toleransi TM (${formatUSD(tm)}). Saldo akun disajikan wajar material.`;
+        }
+      }
+
+      // Sync 3D scenario visually if calculator pushes across TM threshold
+      if (appState.activeTab === 'calc') {
+        const nextScenario = isRejected ? 'reject' : 'accept';
+        if (nextScenario !== appState.scenario) {
+          setScenario(nextScenario, true);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. CAMERA & VIEWPORT TOOLBAR CONTROLS
+    // =========================================================================
+    function resetCameraHero(immediate) {
+      if (!orbitState) return;
+      orbitState.desiredTarget.set(0, 0.5, 0);
+      orbitState.desiredSpherical.set(27.0, 0.92, 0.68);
+      if (immediate) {
+        orbitState.target.copy(orbitState.desiredTarget);
+        orbitState.spherical.copy(orbitState.desiredSpherical);
+        updateOrbitCamera();
+      }
+    }
+
+    function focusZone(zoneNum) {
+      if (!orbitState) return;
+      const targets = {
+        1: new THREE.Vector3(-6.0, 0.7, -3.5),
+        2: new THREE.Vector3(4.5, 0.7, -3.5),
+        3: new THREE.Vector3(7.0, 0.8, 3.8),
+        4: new THREE.Vector3(-4.0, 0.8, 3.8)
+      };
+      const t = targets[zoneNum] || new THREE.Vector3(0, 0.5, 0);
+      orbitState.desiredTarget.copy(t);
+      orbitState.desiredSpherical.radius = 16.5;
+    }
+
+    function toggleFlowAnimation() {
+      appState.flowRunning = !appState.flowRunning;
+      const btn = document.getElementById('btnPlayFlow');
+      const txt = document.getElementById('btnPlayText');
+      if (btn) btn.setAttribute('aria-pressed', String(appState.flowRunning));
+      if (txt) txt.textContent = appState.flowRunning ? 'Jeda Aliran' : 'Putar Aliran';
+      persistAppState();
+    }
+
+    function toggleInsideMode() {
+      appState.insideMode = !appState.insideMode;
+      const btn = document.getElementById('btnInside');
+      if (btn) btn.setAttribute('aria-pressed', String(appState.insideMode));
+      const activeItem = ALL_ITEMS.find((x) => x.id === appState.selectedId);
+      highlightModule(activeItem ? activeItem.moduleId : null);
+      persistAppState();
+    }
+
+    function toggleLabels() {
+      appState.showLabels = !appState.showLabels;
+      const btn = document.getElementById('btnLabels');
+      if (btn) btn.setAttribute('aria-pressed', String(appState.showLabels));
+      updateCalloutPositions();
+      persistAppState();
+    }
+
+    // =========================================================================
+    // 6. STATE PERSISTENCE VIA NOTEBOOK APP API SHIM
+    // =========================================================================
+    async function persistAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({
+            scenario: appState.scenario,
+            activeTab: appState.activeTab,
+            selectedId: appState.selectedId,
+            samplingMethod: appState.samplingMethod,
+            flowRunning: appState.flowRunning,
+            insideMode: appState.insideMode,
+            showLabels: appState.showLabels,
+            params: appState.params
+          });
+        } catch (e) {
+          // Safe ignore in standalone preview
+        }
+      }
+    }
+
+    async function bootApp() {
+      buildStepControls();
+      initScene();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.params) setParamValues(saved.params.bv, saved.params.tm, saved.params.aria, saved.params.estar);
+            if (saved.samplingMethod) setSamplingMethod(saved.samplingMethod, true);
+            if (saved.scenario) setScenario(saved.scenario, true);
+            if (saved.selectedId) selectStepById(saved.selectedId, true);
+            if (saved.activeTab) switchPanelTab(saved.activeTab);
+            if (typeof saved.flowRunning === 'boolean' && saved.flowRunning !== appState.flowRunning) toggleFlowAnimation();
+            if (typeof saved.insideMode === 'boolean' && saved.insideMode !== appState.insideMode) toggleInsideMode();
+            if (typeof saved.showLabels === 'boolean' && saved.showLabels !== appState.showLabels) toggleLabels();
+          }
+        } catch (e) {
+          // Ignore restore failure
+        }
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', bootApp);
+  </script>
+</body>
+</html>
